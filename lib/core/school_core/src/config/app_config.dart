@@ -11,10 +11,10 @@ class AppConfig {
     required this.appName,
     required this.appTagline,
     required this.allowedRoles,
-    this.defaultApiBaseUrl = 'https://api.techfiloo.com',
+    this.defaultApiBaseUrl = 'https://schoolwebapi.runasp.net',
   });
 
-  static String _runtimeBaseUrl = 'https://api.techfiloo.com';
+  static String _runtimeBaseUrl = 'https://schoolwebapi.runasp.net';
 
   static String get baseUrl => _runtimeBaseUrl;
 
