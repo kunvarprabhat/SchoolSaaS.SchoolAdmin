@@ -1,0 +1,85 @@
+/// Centralized SchoolWeb_Api endpoint registry used by this SchoolSaaS app.
+/// Every route below has been verified against SchoolWeb_Api controllers.
+class ApiEndpoints {
+  ApiEndpoints._();
+
+  // Authentication & Account
+  static const String login = '/api/Account/Login';
+  static const String logout = '/api/Account/Logout';
+  static const String refreshToken = '/api/Account/RefreshToken';
+
+  // Super Admin & SaaS
+  static const String superAdminDashboard = '/api/SuperAdminDashboard/GetDashboardData';
+  static const String schools = '/api/Schools/GetAll';
+  static const String schoolSubscriptions = '/api/SchoolSubscriptions/GetAll';
+  static const String saasPlans = '/api/SaaSManagement/GetPlans';
+  static const String saasRevenue = '/api/SaaSManagement/GetInvoices';
+  static const String systemSettings = '/api/SystemSetting/GetAll';
+  static const String systemHealth = '/api/SystemHealth/GetMetrics';
+  static const String tenantStatusHistory = '/api/TenantStatusHistory/GetAll';
+
+  // School Admin
+  static const String dashboard = '/api/Dashboard/GetDashboardData';
+  static const String schoolProfile = '/api/SchoolProfileSettings/GetMyProfileSettings/my-profile';
+  static const String students = '/api/Student/GetAll';
+  static const String employees = '/api/Employee/GetAllEmployees';
+  static const String classes = '/api/Class/GetAllClasses';
+  static const String sections = '/api/Section/GetAllSections';
+  static const String subjects = '/api/Subject/GetAll';
+  static const String timetable = '/api/Timetable/GetAll';
+  static const String reports = '/api/Reporting/GetDashboard';
+
+  // Teacher
+  static const String teacherDashboard = '/api/EmployeeDashboard/GetDashboardData';
+  static const String markAttendance = '/api/StudentAttendance/MarkBulk';
+  static const String studentAttendance = '/api/StudentAttendance/GetByStudent';
+  static const String assignments = '/api/AcademicAssignment/GetClassTeacherAssignments';
+  static const String createAssignment = '/api/AcademicAssignment/AssignClassTeacher';
+  static const String exams = '/api/Exam/GetAll';
+  static const String marksEntry = '/api/Exam/PublishResult';
+  static const String aiLessonPlan = '/api/AiLessonPlan/GetAll';
+  static const String studentPerformance = '/api/AiStudentPerformance/GetClassPerformanceRiskSummary';
+
+  // Student
+  static const String studentDashboard = '/api/StudentDashboard/GetDashboardData';
+  static const String studentProfile = '/api/Student/GetByStudentId';
+  static const String studentTimetable = '/api/Timetable/GetByClass';
+  static const String examResults = '/api/ExamResult/GetByExam';
+  static const String feeSummary = '/api/FeeCollection/GetSummary';
+  static const String onlineQuizzes = '/api/OnlineQuiz/GetQuizzesByClass';
+
+  // Parent
+  static const String parentChildren = '/api/Parent/GetMyChildren';
+  static const String parentChildDashboard = '/api/Parent/GetChildDashboard';
+  static const String parentNotices = '/api/Communication/GetNotices';
+  static const String parentNotifications = '/api/Notification/GetNotifications';
+  static const String onlineFeePayment = '/api/OnlineFeePayment/InitiatePayment';
+  static const String circularAck = '/api/CircularAcknowledgment/GetAll';
+
+  // Accountant & Finance
+  static const String feeCollections = '/api/FeeCollection/GetPending';
+  static const String feeReceipts = '/api/FeeCollection/GetPaymentsByStudent';
+  static const String expenses = '/api/Expense/GetExpenses';
+  static const String income = '/api/Income/GetIncomes';
+  static const String payroll = '/api/Payroll/QueryPayroll/query';
+  static const String budgets = '/api/Budget/GetBudgetPlans';
+  static const String accountingLedger = '/api/Accounting/GetJournalEntries';
+  static const String feeRecovery = '/api/FeeCollection/GetOverdue';
+
+  // Transport
+  static const String transportVehicles = '/api/Transport/GetVehicles';
+  static const String transportDrivers = '/api/DriverTelemetry/GetDrivers';
+  static const String transportRoutes = '/api/Transport/GetRoutes';
+  static const String transportRouteDetails = '/api/Transport/GetRoute';
+  static const String gpsTelemetry = '/api/DriverTelemetry/GetGpsLogs';
+  static const String pushTelemetry = '/api/DriverTelemetry/RecordTelemetry';
+  static const String rfidBoarding = '/api/GpsRfidTracking/GetLiveLocation';
+
+  // Library
+  static const String libraryBooks = '/api/Library/GetBooks';
+  static const String libraryIssuedBooks = '/api/Library/GetIssueLogs';
+  static const String libraryIssueBook = '/api/Library/IssueBook';
+  static const String libraryReturnBook = '/api/Library/ReturnBook';
+  static const String libraryFines = '/api/Library/GetDashboard';
+  static const String libraryKiosk = '/api/Library/GetBooks';
+}
