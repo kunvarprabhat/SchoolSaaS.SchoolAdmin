@@ -82,4 +82,16 @@ class ApiEndpoints {
   static const String libraryReturnBook = '/api/Library/ReturnBook';
   static const String libraryFines = '/api/Library/GetDashboard';
   static const String libraryKiosk = '/api/Library/GetBooks';
+
+  // Soft-Delete Endpoints (CRM & Admission)
+  static String deleteCrmLead(int id) => '/api/Crm/leads/$id';
+  static String deleteAdmissionCampus(int id) => '/api/Admission/campuses/$id';
+  static String deleteAdmissionEducationLevel(int id) => '/api/Admission/education-levels/$id';
+  static String deleteAdmissionProgram(int id) => '/api/Admission/programs/$id';
+  static String deleteAdmissionBranch(int id) => '/api/Admission/branches/$id';
+  static String deleteAdmissionYearSemester(int id) => '/api/Admission/year-semesters/$id';
+  static String deleteAdmissionBatch(int id) => '/api/Admission/batches/$id';
+  static String deleteAdmissionFormConfig(int id) => '/api/Admission/form-configs/$id';
+  static String deleteAdmissionRule(int id) => '/api/Admission/rules/$id';
+  static String deleteAdmissionFeeStructure(int id) => '/api/Admission/fee-structures/$id';
 }
