@@ -9,6 +9,7 @@ import '../storage/session_storage.dart';
 class ApiClient {
   final Dio _dio;
   final SessionStorage _storage;
+  bool _isRefreshing = false;
 
   ApiClient({required SessionStorage storage})
       : _storage = storage,
@@ -33,12 +34,26 @@ class ApiClient {
           }
           final schoolId = _storage.getSchoolId();
           if (schoolId != null && schoolId > 0) {
-            options.headers['X-School-Id'] = schoolId.toString();
+            options.headers['X-SchoolRegistrationId'] = schoolId.toString();
           }
           return handler.next(options);
         },
         onError: (error, handler) async {
-          if (error.response?.statusCode == 401) {
+          if (error.response?.statusCode == 401 &&
+              !_isRefreshing &&
+              !error.requestOptions.path.contains(ApiEndpoints.refreshToken) &&
+              !error.requestOptions.path.contains(ApiEndpoints.login)) {
+            final refreshed = await _tryRefreshToken();
+            if (refreshed) {
+              final newToken = await _storage.getToken();
+              if (newToken != null && newToken.isNotEmpty) {
+                error.requestOptions.headers['Authorization'] = 'Bearer $newToken';
+                try {
+                  final retryRes = await _dio.fetch(error.requestOptions);
+                  return handler.resolve(retryRes);
+                } catch (_) {}
+              }
+            }
             await _storage.clear();
           }
           return handler.next(error);
@@ -48,6 +63,39 @@ class ApiClient {
   }
 
   Dio get dio => _dio;
+
+  Future<bool> _tryRefreshToken() async {
+    _isRefreshing = true;
+    try {
+      final refreshToken = await _storage.getRefreshToken();
+      final accessToken = await _storage.getToken();
+      final userId = _storage.getUserId();
+      if (refreshToken == null || refreshToken.isEmpty || accessToken == null || userId == null || userId.isEmpty) {
+        return false;
+      }
+      final refreshDio = Dio(BaseOptions(baseUrl: AppConfig.baseUrl));
+      final res = await refreshDio.post<Map<String, dynamic>>(
+        ApiEndpoints.refreshToken,
+        data: {
+          'userId': userId,
+          'accessToken': accessToken,
+          'refreshToken': refreshToken,
+        },
+      );
+      final body = res.data ?? const <String, dynamic>{};
+      if (body['success'] == false || body['Success'] == false) {
+        return false;
+      }
+      final session = AuthSession.fromLoginResponse(body);
+      if (session.token.isEmpty) return false;
+      await _storage.saveSession(session);
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _isRefreshing = false;
+    }
+  }
 
   Future<AuthSession> login({
     required String email,

@@ -43,6 +43,8 @@ class SessionStorage {
   }
 
   Future<String?> getToken() => _secureStorage.read(key: _tokenKey);
+  Future<String?> getRefreshToken() => _secureStorage.read(key: _refreshKey);
+  String? getUserId() => _prefs.getString(_userIdKey);
 
   Future<AuthSession?> restoreSession() async {
     final token = await getToken();

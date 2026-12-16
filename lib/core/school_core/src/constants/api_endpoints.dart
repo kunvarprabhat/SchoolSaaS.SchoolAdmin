@@ -22,12 +22,12 @@ class ApiEndpoints {
   static const String dashboard = '/api/Dashboard/GetDashboardData';
   static const String schoolProfile = '/api/SchoolProfileSettings/GetMyProfileSettings/my-profile';
   static const String students = '/api/Student/GetAll';
-  static const String employees = '/api/Employee/GetAllEmployees';
+  static const String employees = '/api/Employee';
   static const String classes = '/api/Class/GetAllClasses';
   static const String sections = '/api/Section/GetAllSections';
-  static const String subjects = '/api/Subject/GetAll';
-  static const String timetable = '/api/Timetable/GetAll';
-  static const String reports = '/api/Reporting/GetDashboard';
+  static const String subjects = '/api/Subject';
+  static const String timetable = '/api/Timetable';
+  static const String reports = '/api/reporting/dashboard';
 
   // Teacher
   static const String teacherDashboard = '/api/EmployeeDashboard/GetDashboardData';
@@ -35,10 +35,10 @@ class ApiEndpoints {
   static const String studentAttendance = '/api/StudentAttendance/GetByStudent';
   static const String assignments = '/api/AcademicAssignment/GetClassTeacherAssignments';
   static const String createAssignment = '/api/AcademicAssignment/AssignClassTeacher';
-  static const String exams = '/api/Exam/GetAll';
+  static const String exams = '/api/Exam';
   static const String marksEntry = '/api/Exam/PublishResult';
   static const String aiLessonPlan = '/api/AiLessonPlan/GetAll';
-  static const String studentPerformance = '/api/AiStudentPerformance/GetClassPerformanceRiskSummary';
+  static const String studentPerformance = '/api/AiStudentPerformance/class-summary';
 
   // Student
   static const String studentDashboard = '/api/StudentDashboard/GetDashboardData';
@@ -61,27 +61,27 @@ class ApiEndpoints {
   static const String feeReceipts = '/api/FeeCollection/GetPaymentsByStudent';
   static const String expenses = '/api/Expense/GetExpenses';
   static const String income = '/api/Income/GetIncomes';
-  static const String payroll = '/api/Payroll/QueryPayroll/query';
+  static const String payroll = '/api/Payroll';
   static const String budgets = '/api/Budget/GetBudgetPlans';
   static const String accountingLedger = '/api/Accounting/GetJournalEntries';
   static const String feeRecovery = '/api/FeeCollection/GetOverdue';
 
   // Transport
-  static const String transportVehicles = '/api/Transport/GetVehicles';
+  static const String transportVehicles = '/api/Transport/Vehicles';
   static const String transportDrivers = '/api/DriverTelemetry/GetDrivers';
-  static const String transportRoutes = '/api/Transport/GetRoutes';
-  static const String transportRouteDetails = '/api/Transport/GetRoute';
+  static const String transportRoutes = '/api/Transport/Routes';
+  static const String transportRouteDetails = '/api/Transport/Routes';
   static const String gpsTelemetry = '/api/DriverTelemetry/GetGpsLogs';
   static const String pushTelemetry = '/api/DriverTelemetry/RecordTelemetry';
   static const String rfidBoarding = '/api/GpsRfidTracking/GetLiveLocation';
 
   // Library
-  static const String libraryBooks = '/api/Library/GetBooks';
-  static const String libraryIssuedBooks = '/api/Library/GetIssueLogs';
-  static const String libraryIssueBook = '/api/Library/IssueBook';
-  static const String libraryReturnBook = '/api/Library/ReturnBook';
+  static const String libraryBooks = '/api/Library/Books';
+  static const String libraryIssuedBooks = '/api/Library/Issues';
+  static const String libraryIssueBook = '/api/Library/Issue';
+  static const String libraryReturnBook = '/api/Library/Return';
   static const String libraryFines = '/api/Library/GetDashboard';
-  static const String libraryKiosk = '/api/Library/GetBooks';
+  static const String libraryKiosk = '/api/Library/Books';
 
   // Soft-Delete Endpoints (CRM & Admission)
   static String deleteCrmLead(int id) => '/api/Crm/leads/$id';

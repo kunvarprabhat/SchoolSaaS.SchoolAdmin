@@ -47,9 +47,9 @@ class _AppHomeScreenState extends State<AppHomeScreen> {
       primaryField: 'fullName',
       secondaryFields: ['employeeCode', 'designation', 'status'],
       idField: 'employeeId',
-      createEndpoint: '/api/Employee/CreateEmployee',
-      updateEndpoint: '/api/Employee/UpdateEmployee',
-      deleteEndpoint: '/api/Employee/DeleteEmployee',
+      createEndpoint: '/api/Employee',
+      updateEndpoint: '/api/Employee',
+      deleteEndpoint: '/api/Employee',
       formFields: [
         CrudFieldSpec(key: 'firstName', label: 'First Name'),
         CrudFieldSpec(key: 'lastName', label: 'Last Name'),
