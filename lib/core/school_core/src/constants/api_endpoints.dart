@@ -80,7 +80,7 @@ class ApiEndpoints {
   static const String libraryIssuedBooks = '/api/Library/Issues';
   static const String libraryIssueBook = '/api/Library/Issue';
   static const String libraryReturnBook = '/api/Library/Return';
-  static const String libraryFines = '/api/Library/GetDashboard';
+  static const String libraryFines = '/api/Library/Dashboard';
   static const String libraryKiosk = '/api/Library/Books';
 
   // Soft-Delete Endpoints (CRM & Admission)
