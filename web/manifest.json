@@ -1,6 +1,6 @@
 {
-    "name": "school_saas_school_admin",
-    "short_name": "school_saas_school_admin",
+    "name": "Vidyasetu SchoolAdmin",
+    "short_name": "Vidyasetu SchoolAdmin",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
