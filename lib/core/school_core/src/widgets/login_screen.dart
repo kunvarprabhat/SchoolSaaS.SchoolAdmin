@@ -26,6 +26,14 @@ class _SharedLoginScreenState extends ConsumerState<SharedLoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
 
+  static const List<({String role, String userId, String password})> _defaultUsers = [
+    (role: 'SuperAdmin', userId: 'superadmin', password: 'Password@123'),
+    (role: 'Admin', userId: 'admin', password: 'Password@123'),
+    (role: 'Owner', userId: 'owner', password: 'Password@123'),
+    (role: 'Employee', userId: 'employee', password: 'Password@123'),
+    (role: 'Student', userId: 'student', password: 'Password@123'),
+  ];
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -148,6 +156,34 @@ class _SharedLoginScreenState extends ConsumerState<SharedLoginScreen> {
                           : const Text('Sign In'),
                     ),
                     const SizedBox(height: 16),
+                    Text(
+                      'Quick Fill (Default Users)',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.center,
+                      children: _defaultUsers
+                          .map(
+                            (u) => ActionChip(
+                              label: Text(u.role, style: const TextStyle(fontSize: 11)),
+                              onPressed: () {
+                                setState(() {
+                                  _emailController.text = u.userId;
+                                  _passwordController.text = u.password;
+                                });
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 14),
                     Text(
                       'API: ${AppConfig.baseUrl}',
                       textAlign: TextAlign.center,
