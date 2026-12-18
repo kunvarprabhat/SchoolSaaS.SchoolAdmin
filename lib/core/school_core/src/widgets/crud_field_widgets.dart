@@ -22,7 +22,7 @@ class CrudDropdownField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<String>(
-        initialValue: value,
+        value: value,
         isExpanded: true,
         decoration: InputDecoration(labelText: field.label, hintText: field.hint),
         items: items,
