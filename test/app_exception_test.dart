@@ -84,7 +84,7 @@ void main() {
           'success': false,
         },
       }));
-      expect(e.message, contains('already exists'));
+      expect(e.message, 'This employee code already exists. Please use a different code.');
     });
 
     test('maps timeouts to a network error', () {

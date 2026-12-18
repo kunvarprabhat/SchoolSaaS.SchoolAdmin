@@ -97,8 +97,8 @@ class AppException implements Exception {
     if (message.contains('already exists in the selected state')) {
       return 'Student could not be added right now because of a server error. Please tell your school administrator.';
     }
-    if (message.contains('IX_Employees_EmployeeCode') || message.contains('IX_Employees_Email')) {
-      return 'This employee code or email already exists. Please use a different value.';
+    if (message.contains('IX_Employees_EmployeeCode')) {
+      return 'This employee code already exists. Please use a different code.';
     }
     return message;
   }
