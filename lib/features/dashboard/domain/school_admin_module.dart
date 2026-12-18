@@ -2,19 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
 
 /// Groups shown on the home screen and in the module tabs.
-enum SchoolAdminModuleGroup { people, academics, finance, school }
+enum SchoolAdminModuleGroup { people, academics, finance, operations, hrAndAccess, communication, school }
 
 extension SchoolAdminModuleGroupX on SchoolAdminModuleGroup {
   String get label {
     switch (this) {
       case SchoolAdminModuleGroup.people:
-        return 'People';
+        return 'People & Admissions';
       case SchoolAdminModuleGroup.academics:
-        return 'Academics';
+        return 'Academics & LMS';
       case SchoolAdminModuleGroup.finance:
-        return 'Finance';
+        return 'Finance & Accounts';
+      case SchoolAdminModuleGroup.operations:
+        return 'Campus Operations';
+      case SchoolAdminModuleGroup.hrAndAccess:
+        return 'HR & Access Control';
+      case SchoolAdminModuleGroup.communication:
+        return 'Communication & CMS';
       case SchoolAdminModuleGroup.school:
-        return 'School';
+        return 'School & AI Tools';
     }
   }
 }
