@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
 import '../domain/school_admin_modules.dart';
+import '../../profile/presentation/school_admin_profile_screen.dart';
 
 class AppDrawer extends ConsumerWidget {
   final Color brandColor;
@@ -92,6 +93,19 @@ class AppDrawer extends ConsumerWidget {
                     leading: Icon(Icons.dashboard_rounded, color: brandColor),
                     title: const Text('Dashboard'),
                     onTap: () => Navigator.of(context).pop(),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.manage_accounts_rounded, color: brandColor),
+                    title: const Text('SchoolAdmin Profile'),
+                    subtitle: const Text('School identity, security & theme'),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SchoolAdminProfileScreen(brandColor: brandColor),
+                        ),
+                      );
+                    },
                   ),
                   const Divider(height: 12),
                   for (final group in SchoolAdminModuleGroup.values)
