@@ -16,6 +16,8 @@ class SessionStorage {
         _prefix = appPrefix,
         _secureStorage = secureStorage ?? const FlutterSecureStorage();
 
+  String get appPrefix => _prefix;
+
   String get _tokenKey => '${_prefix}_auth_token';
   String get _refreshKey => '${_prefix}_refresh_token';
   String get _userIdKey => '${_prefix}_user_id';

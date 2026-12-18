@@ -1,18 +1,33 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
 import '../constants/api_endpoints.dart';
 import '../errors/app_exception.dart';
 import '../models/auth_session.dart';
 import '../storage/session_storage.dart';
 
-/// Shared Dio API client with JWT injection, tenant header, and unified error mapping.
+/// Shared Dio API client with JWT injection, tenant header, unified error
+/// mapping, and an offline cache for list requests.
 class ApiClient {
   final Dio _dio;
   final SessionStorage _storage;
+  final SharedPreferences? _prefs;
   bool _isRefreshing = false;
 
-  ApiClient({required SessionStorage storage})
-      : _storage = storage,
+  /// Called after the session is cleared because the token refresh failed.
+  void Function()? onSessionExpired;
+
+  /// True when the last list request was served from saved local data.
+  final ValueNotifier<bool> servingCachedData = ValueNotifier<bool>(false);
+
+  ApiClient({
+    required SessionStorage storage,
+    SharedPreferences? prefs,
+  })  : _storage = storage,
+        _prefs = prefs,
         _dio = Dio(
           BaseOptions(
             baseUrl: AppConfig.baseUrl,
@@ -55,6 +70,7 @@ class ApiClient {
               }
             }
             await _storage.clear();
+            onSessionExpired?.call();
           }
           return handler.next(error);
         },
@@ -170,18 +186,21 @@ class ApiClient {
     }
   }
 
-  /// Convenience helper that extracts a list of records from SchoolWeb_Api responses.
-  Future<List<Map<String, dynamic>>> fetchList(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-  }) async {
-    final res = await get<dynamic>(path, queryParameters: queryParameters);
-    final body = res.data;
+  String _cacheKey(String path, Map<String, dynamic>? queryParameters) {
+    final params = <String, String>{};
+    queryParameters?.forEach((k, v) => params[k] = '$v');
+    final keys = params.keys.toList()..sort();
+    final raw = '$path?${keys.map((k) => '$k=${params[k]}').join('&')}';
+    return '${_storage.appPrefix}_cache_${base64Url.encode(utf8.encode(raw))}';
+  }
+
+  List<Map<String, dynamic>> _extractList(dynamic body) {
     dynamic candidate = body;
     if (body is Map) {
       candidate = body['data'] ?? body['Data'] ?? body['items'] ?? body['Items'];
       if (candidate is Map) {
-        candidate = candidate['items'] ?? candidate['Items'] ?? candidate['records'] ?? candidate['data'];
+        final nested = candidate['items'] ?? candidate['Items'] ?? candidate['records'] ?? candidate['data'];
+        if (nested != null) candidate = nested;
       }
     }
     if (candidate is List) {
@@ -190,6 +209,63 @@ class ApiClient {
           .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
           .toList();
     }
+    // Endpoints that return one object (for example School Profile).
+    if (candidate is Map) {
+      final map = candidate.map((k, v) => MapEntry(k.toString(), v));
+      if (map.isNotEmpty) return [map];
+    }
     return const [];
+  }
+
+  Future<void> _writeCache(String key, List<Map<String, dynamic>> items) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    try {
+      await prefs.setString(key, jsonEncode(items));
+    } catch (_) {
+      // Cache write failure must never break a successful request.
+    }
+  }
+
+  List<Map<String, dynamic>>? _readCache(String key) {
+    final prefs = _prefs;
+    if (prefs == null) return null;
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
+            .toList();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Fetches a list from SchoolWeb_Api. On a network error it returns saved
+  /// data from the last successful call, when available.
+  Future<List<Map<String, dynamic>>> fetchList(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final cacheKey = _cacheKey(path, queryParameters);
+    try {
+      final res = await get<dynamic>(path, queryParameters: queryParameters);
+      final list = _extractList(res.data);
+      await _writeCache(cacheKey, list);
+      servingCachedData.value = false;
+      return list;
+    } on AppException catch (e) {
+      if (e.isNetworkError) {
+        final cached = _readCache(cacheKey);
+        if (cached != null) {
+          servingCachedData.value = true;
+          return cached;
+        }
+      }
+      rethrow;
+    }
   }
 }

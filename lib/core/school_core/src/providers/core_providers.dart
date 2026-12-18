@@ -25,7 +25,10 @@ final sessionStorageProvider = Provider<SessionStorage>((ref) {
 });
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  return ApiClient(storage: ref.watch(sessionStorageProvider));
+  return ApiClient(
+    storage: ref.watch(sessionStorageProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
+  );
 });
 
 class AuthState {
@@ -69,6 +72,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
         _storage = storage,
         _config = config,
         super(const AuthState(isLoading: true)) {
+    _api.onSessionExpired = () {
+      logout();
+    };
     restore();
   }
 
@@ -104,6 +110,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> logout() async {
     await _storage.clear();
     state = const AuthState(isLoading: false);
+  }
+
+  /// Saves the school name found in the dashboard response into the session.
+  Future<void> updateSchoolName(String schoolName) async {
+    final current = state.session;
+    final trimmed = schoolName.trim();
+    if (current == null || trimmed.isEmpty || current.schoolName == trimmed) return;
+    final updated = current.withSchoolName(trimmed);
+    state = state.copyWith(session: updated);
+    await _storage.saveSession(updated);
   }
 }
 

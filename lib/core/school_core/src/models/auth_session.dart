@@ -22,23 +22,40 @@ class AuthSession {
     this.schoolName,
   });
 
-  static String _extractRoleFromJwt(String token) {
+  static Map<String, dynamic>? _decodeJwtPayload(String token) {
     try {
       final parts = token.split('.');
-      if (parts.length != 3) return '';
+      if (parts.length != 3) return null;
       final normalized = base64Url.normalize(parts[1]);
       final payload = utf8.decode(base64Url.decode(normalized));
       final map = json.decode(payload);
       if (map is Map) {
-        return (map['role'] ??
-                map['Role'] ??
-                map['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ??
-                '')
-            .toString()
-            .trim();
+        return map.map((k, v) => MapEntry(k.toString(), v));
       }
     } catch (_) {}
-    return '';
+    return null;
+  }
+
+  static String _extractRoleFromJwt(String token) {
+    final map = _decodeJwtPayload(token);
+    if (map == null) return '';
+    return (map['role'] ??
+            map['Role'] ??
+            map['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ??
+            '')
+        .toString()
+        .trim();
+  }
+
+  static int? _extractSchoolIdFromJwt(String token) {
+    final map = _decodeJwtPayload(token);
+    if (map == null) return null;
+    final raw = map['SchoolRegistrationId'] ??
+        map['schoolRegistrationId'] ??
+        map['schoolId'] ??
+        map['SchoolId'];
+    if (raw == null) return null;
+    return raw is int ? raw : int.tryParse(raw.toString());
   }
 
   factory AuthSession.fromLoginResponse(Map<String, dynamic> json) {
@@ -50,7 +67,9 @@ class AuthSession {
 
     final user = (payload['user'] is Map<String, dynamic>)
         ? payload['user'] as Map<String, dynamic>
-        : payload;
+        : (payload['User'] is Map<String, dynamic>)
+            ? payload['User'] as Map<String, dynamic>
+            : payload;
 
     final token = (payload['accessToken'] ??
             payload['AccessToken'] ??
@@ -64,7 +83,11 @@ class AuthSession {
         user['schoolId'] ??
         payload['schoolRegistrationId'] ??
         payload['schoolId'];
-    final schoolId = rawSchoolId is int ? rawSchoolId : int.tryParse('${rawSchoolId ?? ''}');
+    num? parsedSchoolId = rawSchoolId is num ? rawSchoolId : num.tryParse('${rawSchoolId ?? ''}');
+    if (parsedSchoolId == null && token.isNotEmpty) {
+      parsedSchoolId = _extractSchoolIdFromJwt(token);
+    }
+    final schoolId = parsedSchoolId?.toInt();
 
     String fullName = (user['fullName'] ??
             user['name'] ??
@@ -104,6 +127,19 @@ class AuthSession {
       role: role,
       schoolId: schoolId,
       schoolName: (user['schoolName'] ?? payload['schoolName'])?.toString(),
+    );
+  }
+
+  AuthSession withSchoolName(String? schoolName) {
+    return AuthSession(
+      token: token,
+      refreshToken: refreshToken,
+      userId: userId,
+      fullName: fullName,
+      email: email,
+      role: role,
+      schoolId: schoolId,
+      schoolName: schoolName,
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/core_providers.dart';
 
@@ -22,6 +23,50 @@ class CrudFieldSpec {
   });
 }
 
+/// A related list that opens for the record in the details sheet.
+class LinkedModule {
+  final String title;
+  final IconData icon;
+  final String endpoint;
+  final String queryParam;
+  final String recordIdField;
+  final String primaryField;
+  final List<String> secondaryFields;
+
+  const LinkedModule({
+    required this.title,
+    required this.icon,
+    required this.endpoint,
+    required this.queryParam,
+    required this.recordIdField,
+    this.primaryField = 'name',
+    this.secondaryFields = const ['status'],
+  });
+}
+
+/// Builds a CSV string from API rows for clipboard export.
+String buildCsv(List<Map<String, dynamic>> rows) {
+  final headers = <String>[];
+  for (final row in rows) {
+    for (final key in row.keys) {
+      if (!headers.contains(key)) headers.add(key);
+    }
+  }
+  String esc(dynamic value) {
+    final text = (value ?? '').toString();
+    if (text.contains(',') || text.contains('"') || text.contains('\n') || text.contains('\r')) {
+      return '"${text.replaceAll('"', '""')}"';
+    }
+    return text;
+  }
+
+  final lines = <String>[headers.map(esc).join(',')];
+  for (final row in rows) {
+    lines.add(headers.map((h) => esc(row[h])).join(','));
+  }
+  return lines.join('\n');
+}
+
 class CrudModuleConfig {
   final String title;
   final String endpoint;
@@ -33,6 +78,7 @@ class CrudModuleConfig {
   final String? updateEndpoint;
   final String? deleteEndpoint;
   final List<CrudFieldSpec> formFields;
+  final List<LinkedModule> links;
 
   const CrudModuleConfig({
     required this.title,
@@ -45,6 +91,7 @@ class CrudModuleConfig {
     this.updateEndpoint,
     this.deleteEndpoint,
     this.formFields = const [],
+    this.links = const [],
   });
 
   bool get canCreate => createEndpoint != null && formFields.isNotEmpty;
@@ -67,6 +114,7 @@ class ApiListView extends ConsumerStatefulWidget {
   final String? updateEndpoint;
   final String? deleteEndpoint;
   final List<CrudFieldSpec> formFields;
+  final List<LinkedModule> links;
 
   const ApiListView({
     super.key,
@@ -83,12 +131,14 @@ class ApiListView extends ConsumerStatefulWidget {
     this.updateEndpoint,
     this.deleteEndpoint,
     this.formFields = const [],
+    this.links = const [],
   });
 
   factory ApiListView.fromConfig(
     CrudModuleConfig config, {
     required Color color,
     Key? key,
+    Map<String, dynamic>? queryParameters,
   }) {
     return ApiListView(
       key: key,
@@ -103,6 +153,8 @@ class ApiListView extends ConsumerStatefulWidget {
       updateEndpoint: config.updateEndpoint,
       deleteEndpoint: config.deleteEndpoint,
       formFields: config.formFields,
+      links: config.links,
+      queryParameters: queryParameters,
     );
   }
 
@@ -112,6 +164,7 @@ class ApiListView extends ConsumerStatefulWidget {
 
 class _ApiListViewState extends ConsumerState<ApiListView> {
   final _searchController = TextEditingController();
+  List<Map<String, dynamic>> _allItems = const [];
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
   String? _error;
@@ -145,7 +198,8 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
       final data = await api.fetchList(widget.endpoint, queryParameters: params);
       if (mounted) {
         setState(() {
-          _items = data;
+          _allItems = data;
+          _items = _applyFilter(data, q);
           _loading = false;
         });
       }
@@ -159,21 +213,49 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
     }
   }
 
+  /// Filters loaded rows locally so search works even if the API ignores ?search.
+  List<Map<String, dynamic>> _applyFilter(List<Map<String, dynamic>> source, [String? query]) {
+    final q = (query ?? _searchController.text).trim().toLowerCase();
+    if (q.isEmpty) return source;
+    return source
+        .where((row) => row.values.any((v) => v != null && v.toString().toLowerCase().contains(q)))
+        .toList();
+  }
+
+  /// Turns API field names like `admissionNumber` into readable labels.
+  String _humanize(String key) {
+    final spaced = key
+        .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+        .replaceAll('_', ' ')
+        .trim();
+    if (spaced.isEmpty) return key;
+    return '${spaced[0].toUpperCase()}${spaced.substring(1)}';
+  }
+
+  String _formatValue(dynamic value) {
+    if (value is bool) return value ? 'Yes' : 'No';
+    return value.toString();
+  }
+
   dynamic _extractId(Map<String, dynamic> row) {
     if (widget.idField != null && row.containsKey(widget.idField)) {
       return row[widget.idField];
     }
-    for (final k in ['id', 'Id', 'studentId', 'employeeId', 'vehicleId', 'driverId', 'routeId', 'bookId', 'classId']) {
+    for (final k in ['id', 'Id', 'studentId', 'employeeId', 'vehicleId', 'driverId', 'routeId', 'bookId', 'classId', 'sectionId', 'subjectId', 'examId', 'budgetId']) {
       if (row.containsKey(k) && row[k] != null) return row[k];
     }
     return null;
   }
 
   String _pickTitle(Map<String, dynamic> row) {
-    for (final k in [widget.primaryField, 'title', 'name', 'fullName', 'studentName', 'subject', 'routeName']) {
+    for (final k in [widget.primaryField, 'title', 'name', 'fullName', 'studentName', 'employeeName', 'sectionName', 'examName', 'subject', 'routeName']) {
       final v = row[k];
       if (v != null && v.toString().trim().isNotEmpty) return v.toString();
     }
+    final first = (row['firstName'] ?? row['FirstName'] ?? '').toString().trim();
+    final last = (row['lastName'] ?? row['LastName'] ?? '').toString().trim();
+    final combined = '$first $last'.trim();
+    if (combined.isNotEmpty) return combined;
     return row.values.isNotEmpty ? row.values.first.toString() : 'Record';
   }
 
@@ -194,6 +276,37 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
       SnackBar(
         content: Text(message),
         backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
+      ),
+    );
+  }
+
+  Future<void> _copyCsv() async {
+    final rows = _items;
+    if (rows.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: buildCsv(rows)));
+    _showSnack('${rows.length} rows copied as CSV. Paste in Excel or Sheets.');
+  }
+
+  void _openLinked(LinkedModule link, Map<String, dynamic> row) {
+    final id = row[link.recordIdField] ?? row['id'] ?? row['Id'];
+    if (id == null) {
+      _showSnack('ID not available for this record.', isError: true);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(link.title)),
+          body: ApiListView(
+            title: link.title,
+            endpoint: link.endpoint,
+            icon: link.icon,
+            color: widget.color,
+            primaryField: link.primaryField,
+            secondaryFields: link.secondaryFields,
+            queryParameters: {link.queryParam: id},
+          ),
+        ),
       ),
     );
   }
@@ -317,17 +430,42 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
                         SizedBox(
                           width: 130,
                           child: Text(
-                            e.key,
+                            _humanize(e.key),
                             style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
                           ),
                         ),
                         Expanded(
-                          child: Text(e.value.toString(), style: const TextStyle(fontSize: 13.5)),
+                          child: Text(_formatValue(e.value), style: const TextStyle(fontSize: 13.5)),
                         ),
                       ],
                     ),
                   ),
                 ),
+            if (widget.links.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Open for this record',
+                style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: widget.links
+                    .map(
+                      (link) => OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(foregroundColor: widget.color),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _openLinked(link, row);
+                        },
+                        icon: Icon(link.icon, size: 18),
+                        label: Text(link.title),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
             const SizedBox(height: 16),
             Row(
               children: [
@@ -369,17 +507,55 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
       children: [
         Column(
           children: [
+            ValueListenableBuilder<bool>(
+              valueListenable: ref.read(apiClientProvider).servingCachedData,
+              builder: (_, fromCache, __) {
+                if (!fromCache) return const SizedBox.shrink();
+                return Container(
+                  width: double.infinity,
+                  color: Colors.orange.shade50,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Icon(Icons.offline_pin_rounded, size: 16, color: Colors.orange.shade800),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'No internet. Showing saved data.',
+                          style: TextStyle(fontSize: 12, color: Colors.orange.shade900),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: TextField(
                 controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) {
+                  setState(() => _items = _applyFilter(_allItems, value));
+                },
                 onSubmitted: (_) => _load(),
                 decoration: InputDecoration(
                   hintText: 'Search ${widget.title.toLowerCase()}...',
                   prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.refresh_rounded),
-                    onPressed: _load,
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Copy CSV',
+                        icon: const Icon(Icons.copy_all_rounded),
+                        onPressed: _items.isEmpty ? null : _copyCsv,
+                      ),
+                      IconButton(
+                        tooltip: 'Refresh',
+                        icon: const Icon(Icons.refresh_rounded),
+                        onPressed: _load,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -409,21 +585,32 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
                         )
                       : _items.isEmpty
                           ? Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(widget.icon, size: 44, color: Colors.grey.shade400),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    widget.emptyMessage ?? 'No ${widget.title.toLowerCase()} found.',
-                                    style: TextStyle(color: Colors.grey.shade600),
-                                  ),
-                                ],
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _searchController.text.trim().isEmpty ? widget.icon : Icons.search_off_rounded,
+                                      size: 44,
+                                      color: Colors.grey.shade400,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      _searchController.text.trim().isEmpty
+                                          ? (widget.emptyMessage ?? 'No ${widget.title.toLowerCase()} found.')
+                                          : 'No ${widget.title.toLowerCase()} match "${_searchController.text.trim()}".',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Colors.grey.shade600),
+                                    ),
+                                  ],
+                                ),
                               ),
                             )
                           : RefreshIndicator(
                               onRefresh: _load,
                               child: ListView.separated(
+                                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                                 itemCount: _items.length,
                                 separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -613,7 +800,7 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: DropdownButtonFormField<String>(
-                      value: f.options.contains(_dropdownValues[f.key]) ? _dropdownValues[f.key] : (f.options.isNotEmpty ? f.options.first : null),
+                      initialValue: f.options.contains(_dropdownValues[f.key]) ? _dropdownValues[f.key] : (f.options.isNotEmpty ? f.options.first : null),
                       decoration: InputDecoration(labelText: f.label),
                       items: f.options
                           .map((o) => DropdownMenuItem(value: o, child: Text(o)))

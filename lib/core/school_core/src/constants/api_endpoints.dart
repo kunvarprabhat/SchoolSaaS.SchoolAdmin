@@ -61,7 +61,9 @@ class ApiEndpoints {
   static const String feeReceipts = '/api/FeeCollection/GetPaymentsByStudent';
   static const String expenses = '/api/Expense/GetExpenses';
   static const String income = '/api/Income/GetIncomes';
-  static const String payroll = '/api/Payroll';
+  /// Verified on live API: list of payroll records for one employee.
+  static String payrollByEmployee(Object employeeId) => '/api/Payroll/Employee/$employeeId';
+  static const String payrollGenerate = '/api/Payroll/Generate';
   static const String budgets = '/api/Budget/GetBudgetPlans';
   static const String accountingLedger = '/api/Accounting/GetJournalEntries';
   static const String feeRecovery = '/api/FeeCollection/GetOverdue';

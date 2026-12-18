@@ -8,7 +8,7 @@ import 'core/routes/app_router.dart';
 const _appConfig = AppConfig(
   appName: 'SchoolSaaS Admin',
   appTagline: 'Students, teachers, classes, fees, timetable & reports',
-  allowedRoles: [AppRoles.schoolAdmin, AppRoles.owner, AppRoles.schoolOwner, AppRoles.principal],
+  allowedRoles: [AppRoles.admin, AppRoles.schoolAdmin, AppRoles.owner, AppRoles.schoolOwner, AppRoles.principal],
 );
 
 Future<void> main() async {
@@ -34,9 +34,11 @@ class SchoolSaaSRoleApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(appSettingsProvider).themeMode;
     return MaterialApp.router(
       title: _appConfig.appName,
       debugShowCheckedModeBanner: false,
+      themeMode: themeMode,
       theme: BrandTheme.light(kBrandColor),
       darkTheme: BrandTheme.dark(kBrandColor),
       localizationsDelegates: const [

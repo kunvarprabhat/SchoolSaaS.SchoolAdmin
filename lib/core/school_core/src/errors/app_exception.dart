@@ -5,7 +5,10 @@ class AppException implements Exception {
   final String message;
   final int? statusCode;
 
-  const AppException(this.message, {this.statusCode});
+  /// True for timeout and connection errors.
+  final bool isNetworkError;
+
+  const AppException(this.message, {this.statusCode, this.isNetworkError = false});
 
   factory AppException.fromDioError(DioException error) {
     final code = error.response?.statusCode;
@@ -22,9 +25,9 @@ class AppException implements Exception {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.sendTimeout:
-        return AppException('Server timeout. Please check your internet connection.', statusCode: code);
+        return AppException('Server timeout. Please check your internet connection.', statusCode: code, isNetworkError: true);
       case DioExceptionType.connectionError:
-        return AppException('Unable to reach SchoolSaaS API server.', statusCode: code);
+        return AppException('Unable to reach SchoolSaaS API server.', statusCode: code, isNetworkError: true);
       default:
         break;
     }

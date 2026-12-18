@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/auth_session.dart';
+import '../providers/app_settings_provider.dart';
 import '../providers/core_providers.dart';
 
 class RoleShellTab {
@@ -14,7 +16,8 @@ class RoleShellTab {
   });
 }
 
-/// Shared bottom-navigation shell with profile badge and sign-out action.
+/// Shared bottom-navigation shell with profile badge, appearance setting
+/// and sign-out action.
 class RoleShell extends ConsumerStatefulWidget {
   final String title;
   final Color brandColor;
@@ -36,10 +39,120 @@ class RoleShell extends ConsumerStatefulWidget {
 class _RoleShellState extends ConsumerState<RoleShell> {
   int _index = 0;
 
+  void _showAccountSheet(BuildContext context, AuthSession session) {
+    final brandColor = widget.brandColor;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => Consumer(
+        builder: (ctx, sheetRef, _) {
+          final themeMode = sheetRef.watch(appSettingsProvider).themeMode;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: brandColor.withValues(alpha: 0.14),
+                        child: Text(
+                          session.initials,
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: brandColor),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              session.fullName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            if (session.email.isNotEmpty)
+                              Text(
+                                session.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _AccountRow(
+                    icon: Icons.verified_user_rounded,
+                    label: 'Role',
+                    value: session.role.isEmpty ? '—' : session.role,
+                  ),
+                  if (session.schoolName != null && session.schoolName!.isNotEmpty)
+                    _AccountRow(
+                      icon: Icons.apartment_rounded,
+                      label: 'School',
+                      value: session.schoolName!,
+                    ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Appearance',
+                    style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<ThemeMode>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                        label: Text('Auto'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        icon: Icon(Icons.light_mode_rounded, size: 18),
+                        label: Text('Light'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        icon: Icon(Icons.dark_mode_rounded, size: 18),
+                        label: Text('Dark'),
+                      ),
+                    ],
+                    selected: {themeMode},
+                    onSelectionChanged: (value) {
+                      sheetRef.read(appSettingsProvider.notifier).setThemeMode(value.first);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      await ref.read(authProvider.notifier).logout();
+                      if (context.mounted) widget.onLogout();
+                    },
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Sign out'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authProvider).session;
-    final activeTab = widget.tabs[_index.clamp(0, widget.tabs.length - 1)];
 
     return Scaffold(
       appBar: AppBar(
@@ -58,15 +171,19 @@ class _RoleShellState extends ConsumerState<RoleShell> {
           if (session != null)
             Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: CircleAvatar(
-                radius: 16,
-                backgroundColor: widget.brandColor.withValues(alpha: 0.14),
-                child: Text(
-                  session.initials,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: widget.brandColor,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => _showAccountSheet(context, session),
+                child: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: widget.brandColor.withValues(alpha: 0.14),
+                  child: Text(
+                    session.initials,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: widget.brandColor,
+                    ),
                   ),
                 ),
               ),
@@ -100,7 +217,41 @@ class _RoleShellState extends ConsumerState<RoleShell> {
                   .toList(),
             )
           : null,
-      floatingActionButton: activeTab.label == 'Home' ? null : null,
+    );
+  }
+}
+
+class _AccountRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _AccountRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: Colors.grey.shade600),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 64,
+            child: Text(
+              label,
+              style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
+            ),
+          ),
+          Expanded(
+            child: Text(value, style: const TextStyle(fontSize: 13.5)),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ class AppRoles {
   AppRoles._();
 
   static const String superAdmin = 'SuperAdmin';
+  static const String admin = 'Admin';
   static const String schoolAdmin = 'SchoolAdmin';
   static const String owner = 'Owner';
   static const String schoolOwner = 'SchoolOwner';
