@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
 import '../domain/school_admin_modules.dart';
+import 'app_drawer.dart';
 import 'dashboard_screen.dart';
 import 'employee_picker_screen.dart';
 import 'student_picker_screen.dart';
@@ -37,9 +38,14 @@ class _AppHomeScreenState extends ConsumerState<AppHomeScreen> {
   Widget build(BuildContext context) {
     final brandColor = widget.brandColor;
     return RoleShell(
-      title: 'SchoolSaaS Admin',
+      title: 'Vidyasetu SchoolAdmin',
       brandColor: brandColor,
       onLogout: () => context.go('/login'),
+      drawer: AppDrawer(
+        brandColor: brandColor,
+        onOpenModule: _openModule,
+        onLogout: () => context.go('/login'),
+      ),
       tabs: [
         RoleShellTab(
           label: 'Home',

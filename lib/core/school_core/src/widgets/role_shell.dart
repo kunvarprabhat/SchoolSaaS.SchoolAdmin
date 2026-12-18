@@ -23,6 +23,7 @@ class RoleShell extends ConsumerStatefulWidget {
   final Color brandColor;
   final List<RoleShellTab> tabs;
   final VoidCallback onLogout;
+  final Widget? drawer;
 
   const RoleShell({
     super.key,
@@ -30,6 +31,7 @@ class RoleShell extends ConsumerStatefulWidget {
     required this.brandColor,
     required this.tabs,
     required this.onLogout,
+    this.drawer,
   });
 
   @override
@@ -156,6 +158,7 @@ class _RoleShellState extends ConsumerState<RoleShell> {
     final themeMode = ref.watch(appSettingsProvider).themeMode;
 
     return Scaffold(
+      drawer: widget.drawer,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
