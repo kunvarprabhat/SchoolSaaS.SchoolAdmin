@@ -135,7 +135,7 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
       const SizedBox(height: 16),
       Text(
         '${results.length} ${results.length == 1 ? 'result' : 'results'}',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
       const SizedBox(height: 8),
       ...results.map(_tile),

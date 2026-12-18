@@ -81,7 +81,7 @@ class _RoleShellState extends ConsumerState<RoleShell> {
                                 session.email,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+                                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                               ),
                           ],
                         ),
@@ -103,7 +103,7 @@ class _RoleShellState extends ConsumerState<RoleShell> {
                   const SizedBox(height: 12),
                   Text(
                     'Appearance',
-                    style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
                   ),
                   const SizedBox(height: 8),
                   SegmentedButton<ThemeMode>(
@@ -153,6 +153,7 @@ class _RoleShellState extends ConsumerState<RoleShell> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authProvider).session;
+    final themeMode = ref.watch(appSettingsProvider).themeMode;
 
     return Scaffold(
       appBar: AppBar(
@@ -163,11 +164,27 @@ class _RoleShellState extends ConsumerState<RoleShell> {
             if (session != null && session.schoolName != null && session.schoolName!.isNotEmpty)
               Text(
                 session.schoolName!,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
               ),
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Appearance',
+            icon: Icon(switch (themeMode) {
+              ThemeMode.dark => Icons.dark_mode_rounded,
+              ThemeMode.light => Icons.light_mode_rounded,
+              ThemeMode.system => Icons.brightness_auto_rounded,
+            }),
+            onPressed: () {
+              final next = switch (themeMode) {
+                ThemeMode.system => ThemeMode.light,
+                ThemeMode.light => ThemeMode.dark,
+                ThemeMode.dark => ThemeMode.system,
+              };
+              ref.read(appSettingsProvider.notifier).setThemeMode(next);
+            },
+          ),
           if (session != null)
             Padding(
               padding: const EdgeInsets.only(right: 4),
@@ -238,13 +255,13 @@ class _AccountRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: Colors.grey.shade600),
+          Icon(icon, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 10),
           SizedBox(
             width: 64,
             child: Text(
               label,
-              style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
+              style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
             ),
           ),
           Expanded(

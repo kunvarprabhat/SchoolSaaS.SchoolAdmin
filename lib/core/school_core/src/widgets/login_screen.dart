@@ -84,7 +84,7 @@ class _SharedLoginScreenState extends ConsumerState<SharedLoginScreen> {
                       config.appTagline,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.grey.shade600,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                     ),
                     const SizedBox(height: 28),

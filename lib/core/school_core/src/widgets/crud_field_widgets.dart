@@ -73,7 +73,7 @@ class CrudRemoteFieldStatus extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     'Loading...',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
                   ),
                 ],
               )
@@ -84,7 +84,7 @@ class CrudRemoteFieldStatus extends StatelessWidget {
                       error!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                     ),
                   ),
                   TextButton(

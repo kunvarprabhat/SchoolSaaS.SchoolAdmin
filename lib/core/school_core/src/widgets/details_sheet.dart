@@ -77,7 +77,7 @@ class DetailsSheet extends StatelessWidget {
                   width: 130,
                   child: Text(
                     _humanize(e.key),
-                    style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
                   ),
                 ),
                 Expanded(
@@ -91,7 +91,7 @@ class DetailsSheet extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Open for this record',
-            style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade600, fontSize: 12.5),
+            style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
           ),
           const SizedBox(height: 8),
           Wrap(
