@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
+import '../../finance/presentation/finance_tools_screens.dart';
 import '../../organization_settings/presentation/organization_settings_screen.dart';
 import '../domain/school_admin_modules.dart';
 import 'app_drawer.dart';
@@ -23,16 +24,31 @@ class _AppHomeScreenState extends ConsumerState<AppHomeScreen> {
     ref.read(appSettingsProvider.notifier).addRecentModule(module.title);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => module.title == 'Organization Settings'
-            ? OrganizationSettingsScreen(brandColor: widget.brandColor)
-            : module.needsStudent
-                ? StudentPickerScreen(brandColor: widget.brandColor, module: module)
-                : module.requiresEmployee
-                    ? EmployeePickerScreen(brandColor: widget.brandColor, module: module)
-                    : Scaffold(
-                        appBar: AppBar(title: Text(module.title)),
-                        body: ApiListView.fromConfig(module.toCrudConfig(), color: widget.brandColor),
-                      ),
+        builder: (_) {
+          switch (module.title) {
+            case 'Organization Settings':
+              return OrganizationSettingsScreen(brandColor: widget.brandColor);
+            case 'Campus Wallet':
+              return CampusWalletScreen(brandColor: widget.brandColor);
+            case 'Fee Recovery Desk':
+              return FeeRecoveryDeskScreen(brandColor: widget.brandColor);
+            case 'Payroll Automation':
+              return PayrollAutomationScreen(brandColor: widget.brandColor);
+            case 'Trial Balance & Ledger':
+              return TrialBalanceLedgerScreen(brandColor: widget.brandColor);
+            default:
+              if (module.needsStudent) {
+                return StudentPickerScreen(brandColor: widget.brandColor, module: module);
+              }
+              if (module.requiresEmployee) {
+                return EmployeePickerScreen(brandColor: widget.brandColor, module: module);
+              }
+              return Scaffold(
+                appBar: AppBar(title: Text(module.title)),
+                body: ApiListView.fromConfig(module.toCrudConfig(), color: widget.brandColor),
+              );
+          }
+        },
       ),
     );
   }

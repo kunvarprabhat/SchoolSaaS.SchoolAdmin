@@ -20,6 +20,10 @@ class ApiEndpoints {
 
   // School Admin
   static const String dashboard = '/api/Dashboard/GetDashboardData';
+  static const String dashboardStats = '/api/Dashboard/GetDashboardStats';
+  static const String dashboardFeeStats = '/api/Dashboard/GetFeeCollectionStats';
+  static const String dashboardAttendanceStats = '/api/Dashboard/GetAttendanceStats';
+  static const String clockInOut = '/api/EmployeeDashboard/ClockInOut';
   static const String schoolProfile = '/api/SchoolProfileSettings/GetMyProfileSettings/my-profile';
   static const String students = '/api/Student/GetAll';
   static const String employees = '/api/Employee';
@@ -108,4 +112,22 @@ class ApiEndpoints {
   static const String organizationProfilePreview = '/api/OrganizationProfile/preview';
   static const String organizationAuditLogs = '/api/Administration/audit-logs';
   static const String commonUploadDocument = '/api/Common/UploadDocument';
+
+  // Extended Finance & Accounting
+  static const String chartOfAccounts = '/api/Accounting/GetChartOfAccounts';
+  static const String costCenters = '/api/Accounting/GetCostCenters';
+  static const String chequeBooks = '/api/Accounting/GetChequeBooks';
+  static const String financialYears = '/api/Accounting/GetFinancialYears';
+  static const String taxConfigs = '/api/Accounting/GetTaxConfigs';
+  static const String trialBalance = '/api/Accounting/GetTrialBalance';
+  static const String ledgerStatement = '/api/Accounting/GetLedgerStatement';
+  static const String campusWalletTopup = '/api/CampusWallet/topup';
+  static const String campusWalletCanteen = '/api/CampusWallet/canteen-purchase';
+  static const String feeRecoveryPlan = '/api/FeeRecovery/GeneratePaymentPlan';
+  static const String feeRecoveryEmail = '/api/FeeRecovery/SendFeeReminder';
+  static const String feeRecoveryBulkEmail = '/api/FeeRecovery/SendBulkFeeReminders';
+  static const String feeRecoveryWhatsApp = '/api/FeeRecovery/SendFeeReminderWhatsApp';
+  static const String feeRecoveryBulkWhatsApp = '/api/FeeRecovery/SendBulkFeeRemindersWhatsApp';
+  static const String payrollSalarySlips = '/api/PayrollSalarySlip/GetSalarySlips';
+  static const String statutoryTaxCompute = '/api/StatutoryTax/compute';
 }

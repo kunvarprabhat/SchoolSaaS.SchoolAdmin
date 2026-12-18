@@ -3,18 +3,81 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
 import '../domain/school_admin_modules.dart';
+import 'widgets/clock_in_modal.dart';
+import 'widgets/executive_portal_widgets.dart';
 
-final _dashboardStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
-  final api = ref.watch(apiClientProvider);
-  final res = await api.get<dynamic>(ApiEndpoints.dashboard);
-  final body = res.data;
-  if (body is Map) {
-    final data = body['data'] ?? body['Data'] ?? body['result'] ?? body['Result'] ?? body;
+class _ExecutiveDashboardBundle {
+  final Map<String, dynamic> mainData;
+  final Map<String, dynamic> overviewStats;
+  final Map<String, dynamic> feeStats;
+  final Map<String, dynamic> attendanceStats;
+  final List<Map<String, dynamic>> leaveRequests;
+
+  const _ExecutiveDashboardBundle({
+    this.mainData = const {},
+    this.overviewStats = const {},
+    this.feeStats = const {},
+    this.attendanceStats = const {},
+    this.leaveRequests = const [],
+  });
+}
+
+Map<String, dynamic> _unwrapMap(dynamic raw) {
+  if (raw is Map) {
+    final data = raw['data'] ?? raw['Data'] ?? raw['result'] ?? raw['Result'] ?? raw;
     if (data is Map) {
-      return data.map((key, value) => MapEntry(key.toString(), value));
+      return data.map((k, v) => MapEntry(k.toString(), v));
     }
   }
-  return const <String, dynamic>{};
+  return const {};
+}
+
+List<Map<String, dynamic>> _unwrapList(dynamic raw) {
+  if (raw is List) {
+    return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+  if (raw is Map) {
+    final data = raw['data'] ?? raw['Data'] ?? raw['items'] ?? raw['Items'] ?? raw;
+    if (data is List) {
+      return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    if (data is Map) {
+      final items = data['items'] ?? data['Items'] ?? data['records'] ?? [];
+      if (items is List) {
+        return items.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    }
+  }
+  return const [];
+}
+
+final _dashboardBundleProvider = FutureProvider<_ExecutiveDashboardBundle>((ref) async {
+  final api = ref.watch(apiClientProvider);
+
+  Future<dynamic> safeGet(String path) async {
+    try {
+      final res = await api.get<dynamic>(path);
+      return res.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final results = await Future.wait([
+    safeGet(ApiEndpoints.dashboard),
+    safeGet(ApiEndpoints.dashboardStats),
+    safeGet(ApiEndpoints.dashboardFeeStats),
+    safeGet(ApiEndpoints.dashboardAttendanceStats),
+    safeGet('/api/LeaveRequest'),
+  ]);
+
+  return _ExecutiveDashboardBundle(
+    mainData: _unwrapMap(results[0]),
+    overviewStats: _unwrapMap(results[1]),
+    feeStats: _unwrapMap(results[2]),
+    attendanceStats: _unwrapMap(results[3]),
+    leaveRequests: _unwrapList(results[4]),
+  );
 });
 
 final _numberFormat = NumberFormat('#,##0.##');
@@ -34,7 +97,6 @@ Map<String, dynamic> _flatten(dynamic data) {
   return flat;
 }
 
-/// Finds the first numeric value in a nested response for any of [keys].
 num? _lookupNumber(Map<String, dynamic> data, List<String> keys) {
   final flat = _flatten(data);
   for (final key in keys) {
@@ -48,7 +110,6 @@ num? _lookupNumber(Map<String, dynamic> data, List<String> keys) {
   return null;
 }
 
-/// Finds the first non-empty text value in a nested response for [keys].
 String? _lookupString(Map<String, dynamic> data, List<String> keys) {
   final flat = _flatten(data);
   for (final key in keys) {
@@ -85,12 +146,10 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
   }
 
   Future<void> _refresh() async {
-    ref.invalidate(_dashboardStatsProvider);
+    ref.invalidate(_dashboardBundleProvider);
     try {
-      await ref.read(_dashboardStatsProvider.future);
-    } catch (_) {
-      // The error state is rendered from the provider.
-    }
+      await ref.read(_dashboardBundleProvider.future);
+    } catch (_) {}
   }
 
   List<SchoolAdminModule> _searchModules() {
@@ -135,7 +194,11 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
       const SizedBox(height: 16),
       Text(
         '${results.length} ${results.length == 1 ? 'result' : 'results'}',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
       const SizedBox(height: 8),
       ...results.map(_tile),
@@ -152,40 +215,98 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
     if (modules.isEmpty) return const [];
     return [
       const SizedBox(height: 16),
-      _sectionTitle('Recent'),
+      _sectionTitle('Recent Modules'),
       const SizedBox(height: 8),
       ...modules.map(_tile),
     ];
   }
 
+  void _openClockInModal({
+    required String userName,
+    required String clockStatus,
+    String? clockInTime,
+    String? clockOutTime,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ClockInModalSheet(
+        brandColor: widget.brandColor,
+        userName: userName,
+        currentStatus: clockStatus,
+        clockInTime: clockInTime,
+        clockOutTime: clockOutTime,
+        apiClient: ref.read(apiClientProvider),
+        onSuccess: _refresh,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authProvider).session;
-    final statsAsync = ref.watch(_dashboardStatsProvider);
-    final stats = statsAsync.valueOrNull ?? const <String, dynamic>{};
+    final bundleAsync = ref.watch(_dashboardBundleProvider);
+    final bundle = bundleAsync.valueOrNull ?? const _ExecutiveDashboardBundle();
+    final combined = <String, dynamic>{
+      ...bundle.mainData,
+      ...bundle.overviewStats,
+      ...bundle.feeStats,
+      ...bundle.attendanceStats,
+    };
 
-    // The login response has no school name. The dashboard response has it.
-    ref.listen<AsyncValue<Map<String, dynamic>>>(_dashboardStatsProvider, (_, next) {
-      final data = next.valueOrNull;
-      if (data == null) return;
-      final schoolName = _lookupString(data, ['schoolname']);
+    ref.listen<AsyncValue<_ExecutiveDashboardBundle>>(_dashboardBundleProvider, (_, next) {
+      final b = next.valueOrNull;
+      if (b == null) return;
+      final schoolName = _lookupString(
+        {...b.mainData, ...b.overviewStats},
+        ['schoolname', 'organizationname'],
+      );
       if (schoolName != null) {
         ref.read(authProvider.notifier).updateSchoolName(schoolName);
       }
     });
-    final loading = statsAsync.isLoading;
-    final name = session?.fullName ?? 'User';
+
+    final loading = bundleAsync.isLoading;
+    final name = session?.fullName ?? 'SchoolAdmin';
     final brandColor = widget.brandColor;
+    final schoolName = session?.schoolName ??
+        _lookupString(combined, ['schoolname', 'organizationname']) ??
+        'Vidyasetu SchoolAdmin';
+    final schoolCode = _lookupString(combined, ['schoolcode']) ?? '';
 
     String display(num? value) => value == null ? '—' : _numberFormat.format(value);
 
-    final students = _lookupNumber(stats, ['totalstudents', 'studentscount', 'studentcount', 'totalstudent', 'students']);
-    final teachers = _lookupNumber(stats, ['totalteachers', 'teacherscount', 'teachercount', 'totalemployees', 'employeescount', 'totalstaff', 'employees']);
-    final classes = _lookupNumber(stats, ['totalclasses', 'classescount', 'classcount', 'totalclass', 'classes']);
-    final fees = _lookupNumber(stats, ['feecollectioncollected', 'totalfeescollected', 'feescollected', 'totalfeecollection', 'feecollection', 'collectedamount', 'totalcollected', 'totalfees']);
-    final pendingFees = _lookupNumber(stats, ['feecollectionpending', 'pendingfees', 'totalpendingfees', 'pendingamount', 'totalpending', 'pendingcollection']);
+    final students = _lookupNumber(combined, ['totalstudents', 'studentscount', 'studentcount', 'totalstudent']);
+    final teachers = _lookupNumber(combined, ['totalemployees', 'totalteachers', 'teacherscount', 'employeescount', 'totalstaff']);
+    final classes = _lookupNumber(combined, ['totalclasses', 'classescount', 'classcount']);
+    final revenue = _lookupNumber(bundle.feeStats, ['totalcollected', 'collected', 'total']) ??
+        _lookupNumber(combined, ['feecollectioncollected', 'totalfeescollected', 'feescollected', 'totalcollected']);
+    final pendingFees = _lookupNumber(bundle.feeStats, ['pendingdues', 'pending', 'totalpending']) ??
+        _lookupNumber(combined, ['feecollectionpending', 'pendingfees', 'totalpendingfees', 'pendingamount']);
+    final attendanceRate = _lookupNumber(
+      {...bundle.attendanceStats, ...bundle.overviewStats},
+      ['attendancepercentage', 'attendancerate', 'todayattendancerate', 'monthlyattendancerate'],
+    );
 
-    final subtitle = loading ? 'Loading…' : 'Total';
+    final clockStatus = _lookupString(bundle.mainData, ['todayattendancestatus']) ?? 'Not Checked In';
+    final clockInTime = _lookupString(bundle.mainData, ['clockintime']);
+    final clockOutTime = _lookupString(bundle.mainData, ['clockouttime']);
+
+    final library = _unwrapMap(bundle.mainData['library']);
+    final transport = _unwrapMap(bundle.mainData['transport']);
+    final hostel = _unwrapMap(bundle.mainData['hostel']);
+    final systemStatus = _unwrapMap(bundle.mainData['systemStatus']);
+
+    final rawTxs = bundle.feeStats['recentTransactions'] ??
+        bundle.mainData['pendingFeeDefaulters'] ??
+        const [];
+    final transactions = _unwrapList(rawTxs);
+    final leaves = bundle.leaveRequests.isNotEmpty
+        ? bundle.leaveRequests
+        : _unwrapList(bundle.mainData['leaveRequests']);
+
+    final subtitle = loading ? 'Loading…' : 'Live';
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -194,105 +315,111 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [brandColor, brandColor.withValues(alpha: 0.78)],
-              ),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Welcome, $name',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        session?.schoolName != null && session!.schoolName!.isNotEmpty
-                            ? session.schoolName!
-                            : 'Students, teachers, classes, fees, timetable & reports',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Refresh',
-                  onPressed: loading ? null : _refresh,
-                  icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                ),
-              ],
+          ExecutiveContextBanner(
+            schoolName: schoolName,
+            schoolCode: schoolCode,
+            userName: name,
+            clockStatus: clockStatus,
+            loading: loading,
+            brandColor: brandColor,
+            onRefresh: _refresh,
+            onClockTap: () => _openClockInModal(
+              userName: name,
+              clockStatus: clockStatus,
+              clockInTime: clockInTime,
+              clockOutTime: clockOutTime,
             ),
           ),
           const SizedBox(height: 16),
-          if (statsAsync.hasError) ...[
-            Builder(
-              builder: (ctx) {
-                final dark = Theme.of(ctx).brightness == Brightness.dark;
-                return Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: dark ? Colors.orange.withValues(alpha: 0.18) : Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: dark ? Colors.orange.shade700 : Colors.orange.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.cloud_off_rounded, size: 18, color: dark ? Colors.orange.shade300 : Colors.orange.shade800),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Could not load live stats. Pull down to retry.',
-                          style: TextStyle(color: dark ? Colors.orange.shade200 : Colors.orange.shade900, fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _refresh,
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                );
-              },
+          _sectionTitle('Quick Actions'),
+          const SizedBox(height: 10),
+          QuickActionsGrid(
+            brandColor: brandColor,
+            onStudents: () => widget.onOpenModule(findModule('Students')),
+            onCollectFee: () => widget.onOpenModule(findModule('Fees')),
+            onStaff: () => widget.onOpenModule(findModule('Teachers')),
+            onOrgSettings: () => widget.onOpenModule(findModule('Organization Settings')),
+            onLeaves: () => widget.onOpenModule(findModule('Leave Requests')),
+            onClockIn: () => _openClockInModal(
+              userName: name,
+              clockStatus: clockStatus,
+              clockInTime: clockInTime,
+              clockOutTime: clockOutTime,
             ),
-            const SizedBox(height: 12),
-          ],
+          ),
+          const SizedBox(height: 16),
+          _sectionTitle('Executive KPIs'),
+          const SizedBox(height: 10),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.32,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 1.34,
             children: [
-              KpiCard(label: 'Students', value: display(students), icon: Icons.groups_rounded, color: brandColor, subtitle: subtitle),
-              KpiCard(label: 'Teachers', value: display(teachers), icon: Icons.badge_rounded, color: brandColor, subtitle: subtitle),
-              KpiCard(label: 'Classes', value: display(classes), icon: Icons.class_rounded, color: brandColor, subtitle: subtitle),
               KpiCard(
-                label: 'Fees Collected',
-                value: display(fees),
-                icon: Icons.payments_rounded,
+                label: 'Revenue Collected',
+                value: revenue == null ? '—' : '₹${display(revenue)}',
+                icon: Icons.account_balance_wallet_rounded,
+                color: const Color(0xFF059669),
+                subtitle: subtitle,
+              ),
+              KpiCard(
+                label: 'Pending Dues',
+                value: pendingFees == null ? '—' : '₹${display(pendingFees)}',
+                icon: Icons.warning_amber_rounded,
+                color: const Color(0xFFD97706),
+                subtitle: subtitle,
+              ),
+              KpiCard(
+                label: 'Total Students',
+                value: display(students),
+                icon: Icons.groups_rounded,
                 color: brandColor,
-                subtitle: pendingFees != null ? 'Pending ${display(pendingFees)}' : (loading ? 'Loading…' : 'Collected'),
+                subtitle: subtitle,
+              ),
+              KpiCard(
+                label: 'Staff & Teachers',
+                value: display(teachers),
+                icon: Icons.badge_rounded,
+                color: const Color(0xFF0284C7),
+                subtitle: subtitle,
+              ),
+              KpiCard(
+                label: 'Classes',
+                value: display(classes),
+                icon: Icons.class_rounded,
+                color: const Color(0xFF7C3AED),
+                subtitle: subtitle,
+              ),
+              KpiCard(
+                label: 'Avg Attendance',
+                value: attendanceRate == null ? '—' : '${display(attendanceRate)}%',
+                icon: Icons.check_circle_outline_rounded,
+                color: const Color(0xFF0D9488),
+                subtitle: subtitle,
               ),
             ],
+          ),
+          const SizedBox(height: 18),
+          _sectionTitle('Campus Operational Pulse'),
+          const SizedBox(height: 10),
+          CampusPulseGrid(
+            library: library,
+            transport: transport,
+            hostel: hostel,
+            systemStatus: systemStatus,
+          ),
+          const SizedBox(height: 14),
+          RecentFeeTransactionsCard(
+            transactions: transactions,
+            onViewAll: () => widget.onOpenModule(findModule('Fees')),
+          ),
+          const SizedBox(height: 10),
+          LeaveOverviewCard(
+            leaves: leaves,
+            onManage: () => widget.onOpenModule(findModule('Leave Requests')),
           ),
           const SizedBox(height: 18),
           TextField(
@@ -300,7 +427,7 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
             textInputAction: TextInputAction.search,
             onChanged: (value) => setState(() => _query = value.trim()),
             decoration: InputDecoration(
-              hintText: 'Search modules...',
+              hintText: 'Search all 55+ modules...',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _query.isEmpty
                   ? null

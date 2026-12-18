@@ -11,6 +11,12 @@ void main() {
       expect(modulesInGroup(SchoolAdminModuleGroup.finance), isNotEmpty);
       expect(modulesInGroup(SchoolAdminModuleGroup.school), isNotEmpty);
       expect(findModule('Organization Settings').title, 'Organization Settings');
+      expect(findModule('Fees').title, 'Fees');
+      expect(findModule('Campus Wallet').title, 'Campus Wallet');
+      expect(findModule('Fee Recovery Desk').title, 'Fee Recovery Desk');
+      expect(findModule('Payroll Automation').title, 'Payroll Automation');
+      expect(findModule('Trial Balance & Ledger').title, 'Trial Balance & Ledger');
+      expect(findModule('Chart of Accounts').title, 'Chart of Accounts');
     });
 
     test('module titles are unique', () {
