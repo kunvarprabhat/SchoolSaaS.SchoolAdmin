@@ -85,6 +85,7 @@ class CrudModuleConfig {
   final String? createEndpoint;
   final String? updateEndpoint;
   final String? deleteEndpoint;
+  final bool deleteQueryParam;
   final List<CrudFieldSpec> formFields;
   final List<LinkedModule> links;
 
@@ -98,6 +99,7 @@ class CrudModuleConfig {
     this.createEndpoint,
     this.updateEndpoint,
     this.deleteEndpoint,
+    this.deleteQueryParam = false,
     this.formFields = const [],
     this.links = const [],
   });
@@ -121,6 +123,7 @@ class ApiListView extends ConsumerStatefulWidget {
   final String? createEndpoint;
   final String? updateEndpoint;
   final String? deleteEndpoint;
+  final bool deleteQueryParam;
   final List<CrudFieldSpec> formFields;
   final List<LinkedModule> links;
 
@@ -138,6 +141,7 @@ class ApiListView extends ConsumerStatefulWidget {
     this.createEndpoint,
     this.updateEndpoint,
     this.deleteEndpoint,
+    this.deleteQueryParam = false,
     this.formFields = const [],
     this.links = const [],
   });
@@ -160,6 +164,7 @@ class ApiListView extends ConsumerStatefulWidget {
       createEndpoint: config.createEndpoint,
       updateEndpoint: config.updateEndpoint,
       deleteEndpoint: config.deleteEndpoint,
+      deleteQueryParam: config.deleteQueryParam,
       formFields: config.formFields,
       links: config.links,
       queryParameters: queryParameters,
@@ -201,6 +206,8 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
     try {
       final api = ref.read(apiClientProvider);
       final params = <String, dynamic>{...?widget.queryParameters};
+      // Paged endpoints default to 10 rows. Ask for a larger page.
+      params.putIfAbsent('pageSize', () => 500);
       final q = _searchController.text.trim();
       if (q.isNotEmpty) params['search'] = q;
       final data = await api.fetchList(widget.endpoint, queryParameters: params);
@@ -389,7 +396,11 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
     if (ok != true) return;
     try {
       final api = ref.read(apiClientProvider);
-      await api.delete<dynamic>('$endpoint/$id');
+      if (widget.deleteQueryParam) {
+        await api.delete<dynamic>(endpoint, queryParameters: {'id': id});
+      } else {
+        await api.delete<dynamic>('$endpoint/$id');
+      }
       _showSnack('Deleted successfully.');
       await _load();
     } catch (e) {

@@ -25,6 +25,7 @@ class ApiEndpoints {
   static const String employees = '/api/Employee';
   static const String departments = '/api/Department';
   static const String classes = '/api/Class/GetAllClasses';
+  static const String courses = '/api/Course/GetAllCourses';
   static const String sections = '/api/Section/GetAllSections';
   static const String subjects = '/api/Subject';
   static const String timetable = '/api/Timetable';

@@ -16,6 +16,13 @@ class AppException implements Exception {
 
     final serverMessage = _extractMessage(data);
     if (serverMessage != null) {
+      final path = error.requestOptions.path;
+      if (path.contains('/api/Student/Create') && serverMessage == 'Unable to add data.') {
+        return AppException(
+          'Student could not be added right now because of a server error. Please tell your school administrator.',
+          statusCode: code,
+        );
+      }
       return AppException(_friendlyMessage(serverMessage), statusCode: code);
     }
 
@@ -86,6 +93,9 @@ class AppException implements Exception {
   static String _friendlyMessage(String message) {
     if (message.contains('Class.ClassTeacher')) {
       return 'Class edit is not available right now because of a server error. Please tell your school administrator.';
+    }
+    if (message.contains('already exists in the selected state')) {
+      return 'Student could not be added right now because of a server error. Please tell your school administrator.';
     }
     return message;
   }

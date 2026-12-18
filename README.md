@@ -58,8 +58,14 @@ The module list lives in `lib/features/dashboard/domain/school_admin_modules.dar
 ## Bottom Tabs
 Home, Students, Teachers, Classes, Finance.
 
-## Known Backend Issue
-`PUT /api/Class/UpdateClass` always returns 400 on the backend: `The property 'Class.ClassTeacher' could not be found`. The stack trace points to `Repository<T>.Attach(entity, updatedProperties)` (`School.Infrastructure/UnitOfWork/Repository.cs`, line 69), which asks EF Core for a `Class.ClassTeacher` property that is not in the EF model. No other class update route exists on the API. The app now shows a clear message for this error instead of the raw text.
+## Known Backend Issues
+- `PUT /api/Class/UpdateClass` always returns 400 on the backend: `The property 'Class.ClassTeacher' could not be found`. The stack trace points to `Repository<T>.Attach(entity, updatedProperties)` (`School.Infrastructure/UnitOfWork/Repository.cs`, line 69), which asks EF Core for a `Class.ClassTeacher` property that is not in the EF model. No other class update route exists on the API. The app shows a clear message for this error instead of the raw text.
+- `POST /api/Student/Create` fails on the live API. Without a student ID it returns 400 `Student ID: DPSVAR... already exists`. With a student ID it returns 500 `Unable to add data.`
+
+## Class API Notes
+- Create and update need `courseId`. The Classes form has a Course dropdown that loads `/api/Course/GetAllCourses`.
+- Delete uses `DELETE /api/Class/DeleteClass?id={id}`.
+- List endpoints are paged by default (10 rows). The app asks for `pageSize=500` to show the full list where the API allows it.
 
 ## Run Commands
 ```bash

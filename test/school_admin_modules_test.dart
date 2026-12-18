@@ -59,9 +59,14 @@ void main() {
       expect(dept.type, CrudFieldType.remoteDropdown);
       expect(dept.optionsEndpoint, ApiEndpoints.departments);
 
-      final classKeys = findModule('Classes').formFields.map((f) => f.key).toList();
-      expect(classKeys, containsAll(['name', 'capacity', 'academicYear']));
+      final classes = findModule('Classes');
+      final classKeys = classes.formFields.map((f) => f.key).toList();
+      expect(classKeys, containsAll(['name', 'courseId', 'capacity', 'academicYear']));
       expect(classKeys, isNot(contains('className')));
+      final course = classes.formFields.firstWhere((f) => f.key == 'courseId');
+      expect(course.type, CrudFieldType.remoteDropdown);
+      expect(course.optionsEndpoint, ApiEndpoints.courses);
+      expect(classes.deleteQueryParam, isTrue);
     });
 
     test('Payroll uses the verified per-employee endpoint', () {

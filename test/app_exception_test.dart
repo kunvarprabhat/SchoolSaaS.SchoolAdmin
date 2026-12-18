@@ -49,6 +49,32 @@ void main() {
       expect(e.message, contains('Class edit is not available right now'));
     });
 
+    test('shows a friendly message for the student create ID collision', () {
+      final e = AppException.fromDioError(_errorWith(400, {
+        'message': 'Success',
+        'success': false,
+        'data': {
+          'message': 'Student Student ID: DPSVAR260003 already exists in the selected state.',
+          'success': false,
+        },
+      }));
+      expect(e.message, contains('Student could not be added right now'));
+    });
+
+    test('shows a friendly message for student create server error', () {
+      final options = RequestOptions(path: '/api/Student/Create');
+      final e = AppException.fromDioError(DioException(
+        requestOptions: options,
+        response: Response(requestOptions: options, statusCode: 500, data: {
+          'message': 'Success',
+          'success': false,
+          'data': {'message': 'Unable to add data.', 'success': false},
+        }),
+        type: DioExceptionType.badResponse,
+      ));
+      expect(e.message, contains('Student could not be added right now'));
+    });
+
     test('maps timeouts to a network error', () {
       final options = RequestOptions(path: '/api/Dashboard/GetDashboardData');
       final e = AppException.fromDioError(DioException(

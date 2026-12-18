@@ -41,6 +41,9 @@ class SchoolAdminModule {
   /// True when the admin picks an employee first (for example Payroll).
   final bool requiresEmployee;
 
+  /// True when the delete endpoint takes `?id=` instead of `/{id}`.
+  final bool deleteQueryParam;
+
   const SchoolAdminModule({
     required this.title,
     required this.subtitle,
@@ -57,6 +60,7 @@ class SchoolAdminModule {
     this.links = const [],
     this.studentQueryParam,
     this.requiresEmployee = false,
+    this.deleteQueryParam = false,
   });
 
   bool get needsStudent => studentQueryParam != null;
@@ -72,6 +76,7 @@ class SchoolAdminModule {
       createEndpoint: createEndpoint,
       updateEndpoint: updateEndpoint,
       deleteEndpoint: deleteEndpoint,
+      deleteQueryParam: deleteQueryParam,
       formFields: formFields,
       links: links,
     );
@@ -189,8 +194,17 @@ const kSchoolAdminModules = <SchoolAdminModule>[
     createEndpoint: '/api/Class/CreateClass',
     updateEndpoint: '/api/Class/UpdateClass',
     deleteEndpoint: '/api/Class/DeleteClass',
+    deleteQueryParam: true,
     formFields: [
       CrudFieldSpec(key: 'name', label: 'Class Name'),
+      CrudFieldSpec(
+        key: 'courseId',
+        label: 'Course',
+        type: CrudFieldType.remoteDropdown,
+        optionsEndpoint: ApiEndpoints.courses,
+        optionIdKey: 'id',
+        optionLabelKey: 'name',
+      ),
       CrudFieldSpec(key: 'capacity', label: 'Capacity', type: CrudFieldType.number),
       CrudFieldSpec(key: 'academicYear', label: 'Academic Year', hint: '2026-2027'),
       CrudFieldSpec(key: 'section', label: 'Section', required: false, hint: 'A'),
