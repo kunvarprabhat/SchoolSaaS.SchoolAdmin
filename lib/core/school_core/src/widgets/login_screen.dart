@@ -89,17 +89,22 @@ class _SharedLoginScreenState extends ConsumerState<SharedLoginScreen> {
                     ),
                     const SizedBox(height: 28),
                     if (auth.error != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.red.shade200),
-                        ),
-                        child: Text(
-                          auth.error!,
-                          style: TextStyle(color: Colors.red.shade800, fontSize: 13),
-                        ),
+                      Builder(
+                        builder: (ctx) {
+                          final dark = Theme.of(ctx).brightness == Brightness.dark;
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: dark ? Colors.red.withValues(alpha: 0.18) : Colors.red.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: dark ? Colors.red.shade700 : Colors.red.shade200),
+                            ),
+                            child: Text(
+                              auth.error!,
+                              style: TextStyle(color: dark ? Colors.red.shade200 : Colors.red.shade800, fontSize: 13),
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(height: 16),
                     ],

@@ -243,29 +243,34 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
           ),
           const SizedBox(height: 16),
           if (statsAsync.hasError) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.orange.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.orange.shade200),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.cloud_off_rounded, size: 18, color: Colors.orange.shade800),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Could not load live stats. Pull down to retry.',
-                      style: TextStyle(color: Colors.orange.shade900, fontSize: 12.5),
-                    ),
+            Builder(
+              builder: (ctx) {
+                final dark = Theme.of(ctx).brightness == Brightness.dark;
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: dark ? Colors.orange.withValues(alpha: 0.18) : Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: dark ? Colors.orange.shade700 : Colors.orange.shade200),
                   ),
-                  TextButton(
-                    onPressed: _refresh,
-                    child: const Text('Retry'),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cloud_off_rounded, size: 18, color: dark ? Colors.orange.shade300 : Colors.orange.shade800),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Could not load live stats. Pull down to retry.',
+                          style: TextStyle(color: dark ? Colors.orange.shade200 : Colors.orange.shade900, fontSize: 12.5),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _refresh,
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                );
+              },
             ),
             const SizedBox(height: 12),
           ],

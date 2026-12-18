@@ -248,14 +248,19 @@ class _CrudFormSheetState extends State<CrudFormSheet> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Text(_error!, style: TextStyle(color: Colors.red.shade800, fontSize: 12.5)),
+                Builder(
+                  builder: (ctx) {
+                    final dark = Theme.of(ctx).brightness == Brightness.dark;
+                    return Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: dark ? Colors.red.withValues(alpha: 0.18) : Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: dark ? Colors.red.shade700 : Colors.red.shade200),
+                      ),
+                      child: Text(_error!, style: TextStyle(color: dark ? Colors.red.shade200 : Colors.red.shade800, fontSize: 12.5)),
+                    );
+                  },
                 ),
               ],
               const SizedBox(height: 12),

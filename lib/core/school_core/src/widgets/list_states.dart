@@ -16,18 +16,19 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      color: Colors.orange.shade50,
+      color: dark ? Colors.orange.withValues(alpha: 0.18) : Colors.orange.shade50,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Icon(Icons.offline_pin_rounded, size: 16, color: Colors.orange.shade800),
+          Icon(Icons.offline_pin_rounded, size: 16, color: dark ? Colors.orange.shade300 : Colors.orange.shade800),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'No internet. Showing saved data.',
-              style: TextStyle(fontSize: 12, color: Colors.orange.shade900),
+              style: TextStyle(fontSize: 12, color: dark ? Colors.orange.shade200 : Colors.orange.shade900),
             ),
           ),
         ],
