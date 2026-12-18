@@ -23,6 +23,7 @@ class ApiEndpoints {
   static const String schoolProfile = '/api/SchoolProfileSettings/GetMyProfileSettings/my-profile';
   static const String students = '/api/Student/GetAll';
   static const String employees = '/api/Employee';
+  static const String departments = '/api/Department';
   static const String classes = '/api/Class/GetAllClasses';
   static const String sections = '/api/Section/GetAllSections';
   static const String subjects = '/api/Subject';

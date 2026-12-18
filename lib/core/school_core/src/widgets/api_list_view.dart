@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/core_providers.dart';
 
-enum CrudFieldType { text, number, email, phone, date, multiline, dropdown }
+enum CrudFieldType { text, number, email, phone, date, multiline, dropdown, remoteDropdown }
 
 class CrudFieldSpec {
   final String key;
@@ -13,6 +13,11 @@ class CrudFieldSpec {
   final List<String> options;
   final String? hint;
 
+  /// For [CrudFieldType.remoteDropdown]: API endpoint that returns the options.
+  final String? optionsEndpoint;
+  final String optionIdKey;
+  final String optionLabelKey;
+
   const CrudFieldSpec({
     required this.key,
     required this.label,
@@ -20,6 +25,9 @@ class CrudFieldSpec {
     this.required = true,
     this.options = const [],
     this.hint,
+    this.optionsEndpoint,
+    this.optionIdKey = 'id',
+    this.optionLabelKey = 'name',
   });
 }
 
@@ -328,6 +336,7 @@ class _ApiListViewState extends ConsumerState<ApiListView> {
         brandColor: widget.color,
         fields: widget.formFields,
         initialData: existing,
+        loadOptions: (endpoint) => ref.read(apiClientProvider).fetchList(endpoint),
         onSubmit: (payload) async {
           final api = ref.read(apiClientProvider);
           final body = <String, dynamic>{...payload};
@@ -666,6 +675,7 @@ class _CrudFormSheet extends StatefulWidget {
   final Color brandColor;
   final List<CrudFieldSpec> fields;
   final Map<String, dynamic>? initialData;
+  final Future<List<Map<String, dynamic>>> Function(String endpoint)? loadOptions;
   final Future<void> Function(Map<String, dynamic> payload) onSubmit;
 
   const _CrudFormSheet({
@@ -674,6 +684,7 @@ class _CrudFormSheet extends StatefulWidget {
     required this.fields,
     required this.onSubmit,
     this.initialData,
+    this.loadOptions,
   });
 
   @override
@@ -684,6 +695,9 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
   final _formKey = GlobalKey<FormState>();
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, String> _dropdownValues = {};
+  final Map<String, List<Map<String, dynamic>>> _remoteOptions = {};
+  final Map<String, bool> _remoteLoading = {};
+  final Map<String, String?> _remoteError = {};
   bool _saving = false;
   String? _error;
 
@@ -696,11 +710,56 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
         _dropdownValues[f.key] = raw.isNotEmpty
             ? raw
             : (f.options.isNotEmpty ? f.options.first : '');
+      } else if (f.type == CrudFieldType.remoteDropdown) {
+        _dropdownValues[f.key] = raw;
+        _remoteLoading[f.key] = true;
+        _remoteError[f.key] = null;
+        _loadRemoteOptions(f, initial: true);
       } else {
         _controllers[f.key] = TextEditingController(
           text: f.type == CrudFieldType.date && raw.contains('T') ? raw.split('T').first : raw,
         );
       }
+    }
+  }
+
+  String _optionId(CrudFieldSpec f, Map<String, dynamic> row) {
+    final v = row[f.optionIdKey] ?? row['id'] ?? row['Id'] ?? '';
+    return v.toString();
+  }
+
+  String _optionLabel(CrudFieldSpec f, Map<String, dynamic> row) {
+    final v = row[f.optionLabelKey] ?? row['name'] ?? row['Name'] ?? '';
+    return v.toString();
+  }
+
+  Future<void> _loadRemoteOptions(CrudFieldSpec f, {bool initial = false}) async {
+    final endpoint = f.optionsEndpoint;
+    if (endpoint == null || widget.loadOptions == null) return;
+    if (!initial) {
+      setState(() {
+        _remoteLoading[f.key] = true;
+        _remoteError[f.key] = null;
+      });
+    }
+    try {
+      final rows = await widget.loadOptions!(endpoint);
+      if (!mounted) return;
+      setState(() {
+        _remoteOptions[f.key] = rows;
+        _remoteLoading[f.key] = false;
+        final current = _dropdownValues[f.key];
+        final hasCurrent = rows.any((r) => _optionId(f, r) == current);
+        if (!hasCurrent) {
+          _dropdownValues[f.key] = rows.isEmpty ? '' : _optionId(f, rows.first);
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _remoteLoading[f.key] = false;
+        _remoteError[f.key] = e.toString();
+      });
     }
   }
 
@@ -735,8 +794,14 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
     for (final f in widget.fields) {
       if (f.type == CrudFieldType.dropdown) {
         payload[f.key] = _dropdownValues[f.key];
+      } else if (f.type == CrudFieldType.remoteDropdown) {
+        final v = _dropdownValues[f.key];
+        if (v != null && v.isNotEmpty) {
+          payload[f.key] = num.tryParse(v) ?? v;
+        }
       } else {
         final v = _controllers[f.key]!.text.trim();
+        if (!f.required && v.isEmpty) continue;
         if (f.type == CrudFieldType.number) {
           payload[f.key] = num.tryParse(v) ?? 0;
         } else {
@@ -796,6 +861,78 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
               ],
               const SizedBox(height: 12),
               ...widget.fields.map((f) {
+                if (f.type == CrudFieldType.remoteDropdown) {
+                  final loading = _remoteLoading[f.key] == true;
+                  final error = _remoteError[f.key];
+                  final options = _remoteOptions[f.key] ?? const <Map<String, dynamic>>[];
+                  if (loading) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: InputDecorator(
+                        decoration: InputDecoration(labelText: f.label),
+                        child: Row(
+                          children: [
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Loading...',
+                              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  if (error != null) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: InputDecorator(
+                        decoration: InputDecoration(labelText: f.label, errorText: 'Could not load options'),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                error,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => _loadRemoteOptions(f),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  final current = _dropdownValues[f.key];
+                  final valid = options.any((r) => _optionId(f, r) == current);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: valid ? current : (options.isEmpty ? null : _optionId(f, options.first)),
+                      decoration: InputDecoration(labelText: f.label, hintText: f.hint),
+                      items: options
+                          .map((r) => DropdownMenuItem(value: _optionId(f, r), child: Text(_optionLabel(f, r))))
+                          .toList(),
+                      validator: (v) {
+                        if (f.required && (v == null || v.isEmpty)) {
+                          return '${f.label} is required';
+                        }
+                        return null;
+                      },
+                      onChanged: (v) {
+                        if (v != null) _dropdownValues[f.key] = v;
+                      },
+                    ),
+                  );
+                }
                 if (f.type == CrudFieldType.dropdown) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -805,6 +942,12 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
                       items: f.options
                           .map((o) => DropdownMenuItem(value: o, child: Text(o)))
                           .toList(),
+                      validator: (v) {
+                        if (f.required && (v == null || v.isEmpty)) {
+                          return '${f.label} is required';
+                        }
+                        return null;
+                      },
                       onChanged: (v) {
                         if (v != null) _dropdownValues[f.key] = v;
                       },

@@ -44,6 +44,26 @@ void main() {
       expect(finance.map((m) => m.title), contains('Accounting'));
     });
 
+    test('form fields match the backend payload format', () {
+      final studentKeys = findModule('Students').formFields.map((f) => f.key).toList();
+      expect(studentKeys, containsAll(['name', 'fathersName', 'sex']));
+      expect(studentKeys, isNot(contains('gender')));
+
+      final teacherFields = findModule('Teachers').formFields;
+      final teacherKeys = teacherFields.map((f) => f.key).toList();
+      expect(
+        teacherKeys,
+        containsAll(['firstName', 'lastName', 'email', 'mobileNumber', 'gender', 'dateOfBirth', 'joiningDate', 'departmentId', 'employeeCode']),
+      );
+      final dept = teacherFields.firstWhere((f) => f.key == 'departmentId');
+      expect(dept.type, CrudFieldType.remoteDropdown);
+      expect(dept.optionsEndpoint, ApiEndpoints.departments);
+
+      final classKeys = findModule('Classes').formFields.map((f) => f.key).toList();
+      expect(classKeys, containsAll(['name', 'capacity', 'academicYear']));
+      expect(classKeys, isNot(contains('className')));
+    });
+
     test('Payroll uses the verified per-employee endpoint', () {
       final payroll = findModule('Payroll');
       expect(payroll.requiresEmployee, isTrue);

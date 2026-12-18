@@ -14,11 +14,9 @@ class AppException implements Exception {
     final code = error.response?.statusCode;
     final data = error.response?.data;
 
-    if (data is Map && data['message'] is String && (data['message'] as String).isNotEmpty) {
-      return AppException(data['message'] as String, statusCode: code);
-    }
-    if (data is Map && data['Message'] is String && (data['Message'] as String).isNotEmpty) {
-      return AppException(data['Message'] as String, statusCode: code);
+    final serverMessage = _extractMessage(data);
+    if (serverMessage != null) {
+      return AppException(_friendlyMessage(serverMessage), statusCode: code);
     }
 
     switch (error.type) {
@@ -43,6 +41,53 @@ class AppException implements Exception {
     }
 
     return AppException(error.message ?? 'Unexpected error occurred.', statusCode: code);
+  }
+
+  /// Reads the real message from SchoolWeb_Api error bodies. The outer
+  /// `message` is often just "Success", while the real text sits in
+  /// `data.error.message` or `data.message`.
+  static String? _extractMessage(dynamic data) {
+    if (data is! Map) return null;
+
+    final nested = data['data'];
+    if (nested is Map) {
+      final nestedError = nested['error'];
+      if (nestedError is Map) {
+        final m = nestedError['message'];
+        if (m is String && m.trim().isNotEmpty) return m;
+      }
+      final nestedMessage = nested['message'];
+      if (nestedMessage is String &&
+          nestedMessage.trim().isNotEmpty &&
+          nestedMessage.trim().toLowerCase() != 'success' &&
+          nested['success'] == false) {
+        return nestedMessage;
+      }
+    }
+
+    final error = data['error'];
+    if (error is Map) {
+      final m = error['message'];
+      if (m is String && m.trim().isNotEmpty) return m;
+    }
+
+    for (final key in ['message', 'Message']) {
+      final v = data[key];
+      if (v is String) {
+        final trimmed = v.trim();
+        if (trimmed.isNotEmpty && trimmed.toLowerCase() != 'success') {
+          return trimmed;
+        }
+      }
+    }
+    return null;
+  }
+
+  static String _friendlyMessage(String message) {
+    if (message.contains('Class.ClassTeacher')) {
+      return 'Class edit is not available right now because of a server error. Please tell your school administrator.';
+    }
+    return message;
   }
 
   @override

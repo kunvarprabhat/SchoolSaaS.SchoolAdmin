@@ -58,6 +58,9 @@ The module list lives in `lib/features/dashboard/domain/school_admin_modules.dar
 ## Bottom Tabs
 Home, Students, Teachers, Classes, Finance.
 
+## Known Backend Issue
+`PUT /api/Class/UpdateClass` always returns 400 on the backend: `The property 'Class.ClassTeacher' could not be found`. The stack trace points to `Repository<T>.Attach(entity, updatedProperties)` (`School.Infrastructure/UnitOfWork/Repository.cs`, line 69), which asks EF Core for a `Class.ClassTeacher` property that is not in the EF model. No other class update route exists on the API. The app now shows a clear message for this error instead of the raw text.
+
 ## Run Commands
 ```bash
 flutter create --platforms=android,ios .
