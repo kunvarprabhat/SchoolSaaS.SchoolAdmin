@@ -116,8 +116,10 @@ class _RecordPickerScreenState extends ConsumerState<RecordPickerScreen> {
   void _pick(Map<String, dynamic> row) {
     final id = _idOf(row);
     if (id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${widget.fallbackName} ID not available for this record.')),
+      showListSnack(
+        ScaffoldMessenger.of(context),
+        '${widget.fallbackName} ID not available for this record.',
+        isError: true,
       );
       return;
     }

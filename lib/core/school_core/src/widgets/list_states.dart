@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 /// Small shared helpers for API-backed list screens.
 
 void showListSnack(ScaffoldMessengerState messenger, String message, {bool isError = false}) {
+  final dark = Theme.of(messenger.context).brightness == Brightness.dark;
   messenger.showSnackBar(
     SnackBar(
-      content: Text(message),
-      backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
+      content: Text(message, style: const TextStyle(color: Colors.white)),
+      backgroundColor: isError
+          ? (dark ? Colors.red.shade600 : Colors.red.shade700)
+          : (dark ? Colors.green.shade600 : Colors.green.shade700),
     ),
   );
 }
@@ -110,7 +113,7 @@ class MessageState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 42, color: Colors.grey.shade400),
+            Icon(icon, size: 42, color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text(
               message,

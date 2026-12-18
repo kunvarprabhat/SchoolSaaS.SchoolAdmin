@@ -140,7 +140,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   width: _index == i ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: _index == i ? widget.brandColor : Colors.grey.shade300,
+                    color: _index == i ? widget.brandColor : Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),

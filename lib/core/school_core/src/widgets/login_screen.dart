@@ -157,7 +157,7 @@ class _SharedLoginScreenState extends ConsumerState<SharedLoginScreen> {
                       'API: ${AppConfig.baseUrl}',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Colors.grey.shade500,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                     ),
                   ],
