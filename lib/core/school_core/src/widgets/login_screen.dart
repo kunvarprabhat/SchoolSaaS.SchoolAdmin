@@ -22,8 +22,8 @@ class SharedLoginScreen extends ConsumerStatefulWidget {
 
 class _SharedLoginScreenState extends ConsumerState<SharedLoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _emailController = TextEditingController(text: 'schooladmin');
+  final _passwordController = TextEditingController(text: 'Password@123');
   bool _obscure = true;
 
   @override
