@@ -928,6 +928,7 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: DropdownButtonFormField<String>(
                       initialValue: valid ? current : (options.isEmpty ? null : _optionId(f, options.first)),
+                      isExpanded: true,
                       decoration: InputDecoration(labelText: f.label, hintText: f.hint),
                       items: options
                           .map((r) => DropdownMenuItem(value: _optionId(f, r), child: Text(_optionLabel(f, r))))
@@ -949,6 +950,7 @@ class _CrudFormSheetState extends State<_CrudFormSheet> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: DropdownButtonFormField<String>(
                       initialValue: f.options.contains(_dropdownValues[f.key]) ? _dropdownValues[f.key] : (f.options.isNotEmpty ? f.options.first : null),
+                      isExpanded: true,
                       decoration: InputDecoration(labelText: f.label),
                       items: f.options
                           .map((o) => DropdownMenuItem(value: o, child: Text(o)))

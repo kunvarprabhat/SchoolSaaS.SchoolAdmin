@@ -61,6 +61,7 @@ Home, Students, Teachers, Classes, Finance.
 ## Known Backend Issues
 - `PUT /api/Class/UpdateClass` always returns 400 on the backend: `The property 'Class.ClassTeacher' could not be found`. The stack trace points to `Repository<T>.Attach(entity, updatedProperties)` (`School.Infrastructure/UnitOfWork/Repository.cs`, line 69), which asks EF Core for a `Class.ClassTeacher` property that is not in the EF model. No other class update route exists on the API. The app shows a clear message for this error instead of the raw text.
 - `POST /api/Student/Create` fails on the live API. Without a student ID it returns 400 `Student ID: DPSVAR... already exists`. With a student ID it returns 500 `Unable to add data.`
+- `POST /api/Employee` fails after an employee is deleted on the live API. The backend auto-generates the next code (for example `EMPDPSVAR0106`) and hits the unique index `IX_Employees_EmployeeCode` because the soft-deleted row still holds that code. The app shows a friendly message for this error.
 
 ## Class API Notes
 - Create and update need `courseId`. The Classes form has a Course dropdown that loads `/api/Course/GetAllCourses`.

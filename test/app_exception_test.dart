@@ -75,6 +75,18 @@ void main() {
       expect(e.message, contains('Student could not be added right now'));
     });
 
+    test('shows a friendly message for a duplicate employee code', () {
+      final e = AppException.fromDioError(_errorWith(500, {
+        'message': 'Success',
+        'success': false,
+        'data': {
+          'message': 'An error occurred while saving the entity changes. See the inner exception for details. (Cannot insert duplicate key row in object \'dbo.Employees\' with unique index \'IX_Employees_EmployeeCode\'.)',
+          'success': false,
+        },
+      }));
+      expect(e.message, contains('already exists'));
+    });
+
     test('maps timeouts to a network error', () {
       final options = RequestOptions(path: '/api/Dashboard/GetDashboardData');
       final e = AppException.fromDioError(DioException(
