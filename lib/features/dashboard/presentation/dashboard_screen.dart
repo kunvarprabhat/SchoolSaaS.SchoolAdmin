@@ -125,18 +125,9 @@ class _AppDashboardScreenState extends ConsumerState<AppDashboardScreen> {
     if (results.isEmpty) {
       return [
         const SizedBox(height: 28),
-        Center(
-          child: Column(
-            children: [
-              Icon(Icons.search_off_rounded, size: 44, color: Colors.grey.shade400),
-              const SizedBox(height: 10),
-              Text(
-                'No modules match "$_query".',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600),
-              ),
-            ],
-          ),
+        MessageState(
+          icon: Icons.search_off_rounded,
+          message: 'No modules match "$_query".',
         ),
       ];
     }

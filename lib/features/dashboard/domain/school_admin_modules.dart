@@ -1,87 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
+import 'module_endpoints.dart';
+import 'module_form_fields.dart';
+import 'school_admin_module.dart';
 
-/// Groups shown on the home screen and in the module tabs.
-enum SchoolAdminModuleGroup { people, academics, finance, school }
-
-extension SchoolAdminModuleGroupX on SchoolAdminModuleGroup {
-  String get label {
-    switch (this) {
-      case SchoolAdminModuleGroup.people:
-        return 'People';
-      case SchoolAdminModuleGroup.academics:
-        return 'Academics';
-      case SchoolAdminModuleGroup.finance:
-        return 'Finance';
-      case SchoolAdminModuleGroup.school:
-        return 'School';
-    }
-  }
-}
-
-/// One SchoolAdmin module: list screen plus optional CRUD form setup.
-class SchoolAdminModule {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final SchoolAdminModuleGroup group;
-  final String endpoint;
-  final String primaryField;
-  final List<String> secondaryFields;
-  final String? idField;
-  final String? createEndpoint;
-  final String? updateEndpoint;
-  final String? deleteEndpoint;
-  final List<CrudFieldSpec> formFields;
-  final List<LinkedModule> links;
-
-  /// Query parameter name when the endpoint needs a student id first.
-  final String? studentQueryParam;
-
-  /// True when the admin picks an employee first (for example Payroll).
-  final bool requiresEmployee;
-
-  /// True when the delete endpoint takes `?id=` instead of `/{id}`.
-  final bool deleteQueryParam;
-
-  const SchoolAdminModule({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.group,
-    required this.endpoint,
-    this.primaryField = 'name',
-    this.secondaryFields = const ['status', 'code', 'email'],
-    this.idField,
-    this.createEndpoint,
-    this.updateEndpoint,
-    this.deleteEndpoint,
-    this.formFields = const [],
-    this.links = const [],
-    this.studentQueryParam,
-    this.requiresEmployee = false,
-    this.deleteQueryParam = false,
-  });
-
-  bool get needsStudent => studentQueryParam != null;
-
-  CrudModuleConfig toCrudConfig() {
-    return CrudModuleConfig(
-      title: title,
-      endpoint: endpoint,
-      icon: icon,
-      primaryField: primaryField,
-      secondaryFields: secondaryFields,
-      idField: idField,
-      createEndpoint: createEndpoint,
-      updateEndpoint: updateEndpoint,
-      deleteEndpoint: deleteEndpoint,
-      deleteQueryParam: deleteQueryParam,
-      formFields: formFields,
-      links: links,
-    );
-  }
-}
+export 'module_endpoints.dart';
+export 'module_form_fields.dart';
+export 'school_admin_module.dart';
 
 const kSchoolAdminModules = <SchoolAdminModule>[
   // ---------------------------------------------------------------- People
@@ -94,16 +19,10 @@ const kSchoolAdminModules = <SchoolAdminModule>[
     primaryField: 'name',
     secondaryFields: ['enrollmentNumber', 'className', 'status'],
     idField: 'id',
-    createEndpoint: '/api/Student/Create',
-    updateEndpoint: '/api/Student/Update',
-    deleteEndpoint: '/api/Student/Delete',
-    formFields: [
-      CrudFieldSpec(key: 'name', label: 'Full Name'),
-      CrudFieldSpec(key: 'fathersName', label: "Father's Name"),
-      CrudFieldSpec(key: 'sex', label: 'Gender', type: CrudFieldType.dropdown, options: ['Male', 'Female', 'Other']),
-      CrudFieldSpec(key: 'motherName', label: "Mother's Name", required: false),
-      CrudFieldSpec(key: 'mobileNo', label: 'Mobile', type: CrudFieldType.phone, required: false),
-    ],
+    createEndpoint: ModuleEndpoints.studentCreate,
+    updateEndpoint: ModuleEndpoints.studentUpdate,
+    deleteEndpoint: ModuleEndpoints.studentDelete,
+    formFields: kStudentFormFields,
     links: [
       LinkedModule(
         title: 'Attendance',
@@ -134,32 +53,10 @@ const kSchoolAdminModules = <SchoolAdminModule>[
     primaryField: 'fullName',
     secondaryFields: ['employeeCode', 'designationName', 'departmentName', 'status'],
     idField: 'id',
-    createEndpoint: '/api/Employee',
-    updateEndpoint: '/api/Employee',
-    deleteEndpoint: '/api/Employee',
-    formFields: [
-      CrudFieldSpec(key: 'firstName', label: 'First Name'),
-      CrudFieldSpec(key: 'lastName', label: 'Last Name'),
-      CrudFieldSpec(key: 'email', label: 'Email', type: CrudFieldType.email),
-      CrudFieldSpec(key: 'mobileNumber', label: 'Mobile', type: CrudFieldType.phone),
-      CrudFieldSpec(key: 'gender', label: 'Gender', type: CrudFieldType.dropdown, options: ['Male', 'Female', 'Other']),
-      CrudFieldSpec(key: 'dateOfBirth', label: 'Date of Birth', type: CrudFieldType.date),
-      CrudFieldSpec(key: 'joiningDate', label: 'Joining Date', type: CrudFieldType.date),
-      CrudFieldSpec(
-        key: 'departmentId',
-        label: 'Department',
-        type: CrudFieldType.remoteDropdown,
-        optionsEndpoint: ApiEndpoints.departments,
-        optionIdKey: 'id',
-        optionLabelKey: 'name',
-      ),
-      CrudFieldSpec(
-        key: 'employeeCode',
-        label: 'Employee Code',
-        required: false,
-        hint: 'Leave blank on create (auto-generated)',
-      ),
-    ],
+    createEndpoint: ApiEndpoints.employees,
+    updateEndpoint: ApiEndpoints.employees,
+    deleteEndpoint: ApiEndpoints.employees,
+    formFields: kTeacherFormFields,
   ),
   SchoolAdminModule(
     title: 'Sections',
@@ -191,24 +88,11 @@ const kSchoolAdminModules = <SchoolAdminModule>[
     primaryField: 'name',
     secondaryFields: ['section', 'courseName', 'academicYear', 'status'],
     idField: 'id',
-    createEndpoint: '/api/Class/CreateClass',
-    updateEndpoint: '/api/Class/UpdateClass',
-    deleteEndpoint: '/api/Class/DeleteClass',
+    createEndpoint: ModuleEndpoints.classCreate,
+    updateEndpoint: ModuleEndpoints.classUpdate,
+    deleteEndpoint: ModuleEndpoints.classDelete,
     deleteQueryParam: true,
-    formFields: [
-      CrudFieldSpec(key: 'name', label: 'Class Name'),
-      CrudFieldSpec(
-        key: 'courseId',
-        label: 'Course',
-        type: CrudFieldType.remoteDropdown,
-        optionsEndpoint: ApiEndpoints.courses,
-        optionIdKey: 'id',
-        optionLabelKey: 'name',
-      ),
-      CrudFieldSpec(key: 'capacity', label: 'Capacity', type: CrudFieldType.number),
-      CrudFieldSpec(key: 'academicYear', label: 'Academic Year', hint: '2026-2027'),
-      CrudFieldSpec(key: 'section', label: 'Section', required: false, hint: 'A'),
-    ],
+    formFields: kClassFormFields,
   ),
   SchoolAdminModule(
     title: 'Subjects',
@@ -290,7 +174,7 @@ const kSchoolAdminModules = <SchoolAdminModule>[
     subtitle: 'Salary records by employee',
     icon: Icons.account_balance_wallet_rounded,
     group: SchoolAdminModuleGroup.finance,
-    endpoint: '/api/Payroll/Employee/{employeeId}',
+    endpoint: ModuleEndpoints.payrollByEmployeeTemplate,
     primaryField: 'employeeName',
     secondaryFields: ['month', 'netSalary', 'status'],
     requiresEmployee: true,

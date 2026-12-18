@@ -5,8 +5,6 @@ import 'package:school_saas_school_admin/core/school_core/school_core.dart';
 import '../../features/dashboard/presentation/app_home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 
-const Color kBrandColor = Color(0xFF0284C7);
-
 /// Tells GoRouter to re-run its redirect logic when auth or settings change.
 class _AuthRouterRefresh extends ChangeNotifier {
   _AuthRouterRefresh(Ref ref) {

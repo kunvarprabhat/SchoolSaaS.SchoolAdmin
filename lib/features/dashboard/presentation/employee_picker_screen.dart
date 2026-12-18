@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
 import '../domain/school_admin_modules.dart';
-import 'record_picker_screen.dart';
 
 /// Lets the admin pick an employee before opening payroll for that employee.
 class EmployeePickerScreen extends StatelessWidget {

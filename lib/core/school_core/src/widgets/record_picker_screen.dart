@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:school_saas_school_admin/core/school_core/school_core.dart';
+import '../providers/core_providers.dart';
+import 'list_states.dart';
 
 /// Searchable picker that loads [endpoint] and returns the picked record id.
 class RecordPickerScreen extends ConsumerStatefulWidget {
@@ -149,44 +150,17 @@ class _RecordPickerScreenState extends ConsumerState<RecordPickerScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.cloud_off_rounded, size: 42, color: Colors.grey.shade500),
-                              const SizedBox(height: 12),
-                              Text(_error!, textAlign: TextAlign.center),
-                              const SizedBox(height: 14),
-                              OutlinedButton.icon(
-                                onPressed: _load,
-                                icon: const Icon(Icons.refresh_rounded),
-                                label: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        ),
+                    ? MessageState(
+                        icon: Icons.cloud_off_rounded,
+                        message: _error!,
+                        onRetry: _load,
                       )
                     : rows.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(widget.icon, size: 44, color: Colors.grey.shade400),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    _searchController.text.trim().isEmpty
-                                        ? 'No ${widget.itemLabel} found.'
-                                        : 'No ${widget.itemLabel} match "${_searchController.text.trim()}".',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(color: Colors.grey.shade600),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        ? MessageState(
+                            icon: widget.icon,
+                            message: _searchController.text.trim().isEmpty
+                                ? 'No ${widget.itemLabel} found.'
+                                : 'No ${widget.itemLabel} match "${_searchController.text.trim()}".',
                           )
                         : RefreshIndicator(
                             onRefresh: _load,

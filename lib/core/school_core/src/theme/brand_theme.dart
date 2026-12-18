@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// App brand color used by the theme and router.
+const Color kBrandColor = Color(0xFF0284C7);
+
 /// Builds a crisp Material 3 theme tuned for each SchoolSaaS app's brand color.
 class BrandTheme {
   BrandTheme._();
