@@ -98,4 +98,14 @@ class ApiEndpoints {
   static String deleteAdmissionFormConfig(int id) => '/api/Admission/form-configs/$id';
   static String deleteAdmissionRule(int id) => '/api/Admission/rules/$id';
   static String deleteAdmissionFeeStructure(int id) => '/api/Admission/fee-structures/$id';
+
+  // Organization Profile & Branding
+  static const String organizationProfile = '/api/OrganizationProfile';
+  static const String organizationProfileUploadFile = '/api/OrganizationProfile/upload-file';
+  static const String organizationProfileReset = '/api/OrganizationProfile/reset';
+  static const String organizationProfileExport = '/api/OrganizationProfile/export';
+  static const String organizationProfileImport = '/api/OrganizationProfile/import';
+  static const String organizationProfilePreview = '/api/OrganizationProfile/preview';
+  static const String organizationAuditLogs = '/api/Administration/audit-logs';
+  static const String commonUploadDocument = '/api/Common/UploadDocument';
 }

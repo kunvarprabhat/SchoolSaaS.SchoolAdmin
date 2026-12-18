@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
 import '../domain/school_admin_modules.dart';
+import '../../organization_settings/presentation/organization_settings_screen.dart';
 import '../../profile/presentation/school_admin_profile_screen.dart';
 
 class AppDrawer extends ConsumerWidget {
@@ -103,6 +104,19 @@ class AppDrawer extends ConsumerWidget {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => SchoolAdminProfileScreen(brandColor: brandColor),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.tune_rounded, color: brandColor),
+                    title: const Text('Organization Settings'),
+                    subtitle: const Text('Branding, logos, seals, theme & backup'),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => OrganizationSettingsScreen(brandColor: brandColor),
                         ),
                       );
                     },

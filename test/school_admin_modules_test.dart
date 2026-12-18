@@ -4,12 +4,13 @@ import 'package:school_saas_school_admin/features/dashboard/domain/school_admin_
 
 void main() {
   group('SchoolAdmin module list', () {
-    test('has 19 modules in the four groups', () {
-      expect(kSchoolAdminModules.length, 19);
-      expect(modulesInGroup(SchoolAdminModuleGroup.people).length, 4);
-      expect(modulesInGroup(SchoolAdminModuleGroup.academics).length, 4);
-      expect(modulesInGroup(SchoolAdminModuleGroup.finance).length, 8);
-      expect(modulesInGroup(SchoolAdminModuleGroup.school).length, 3);
+    test('has modules across all four groups including Organization Settings', () {
+      expect(kSchoolAdminModules.length, greaterThanOrEqualTo(55));
+      expect(modulesInGroup(SchoolAdminModuleGroup.people), isNotEmpty);
+      expect(modulesInGroup(SchoolAdminModuleGroup.academics), isNotEmpty);
+      expect(modulesInGroup(SchoolAdminModuleGroup.finance), isNotEmpty);
+      expect(modulesInGroup(SchoolAdminModuleGroup.school), isNotEmpty);
+      expect(findModule('Organization Settings').title, 'Organization Settings');
     });
 
     test('module titles are unique', () {

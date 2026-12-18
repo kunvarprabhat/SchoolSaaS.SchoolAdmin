@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:school_saas_school_admin/core/school_core/school_core.dart';
+import '../../organization_settings/presentation/organization_settings_screen.dart';
 import '../domain/school_admin_modules.dart';
 import 'app_drawer.dart';
 import 'dashboard_screen.dart';
@@ -22,14 +23,16 @@ class _AppHomeScreenState extends ConsumerState<AppHomeScreen> {
     ref.read(appSettingsProvider.notifier).addRecentModule(module.title);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => module.needsStudent
-            ? StudentPickerScreen(brandColor: widget.brandColor, module: module)
-            : module.requiresEmployee
-                ? EmployeePickerScreen(brandColor: widget.brandColor, module: module)
-                : Scaffold(
-                    appBar: AppBar(title: Text(module.title)),
-                    body: ApiListView.fromConfig(module.toCrudConfig(), color: widget.brandColor),
-                  ),
+        builder: (_) => module.title == 'Organization Settings'
+            ? OrganizationSettingsScreen(brandColor: widget.brandColor)
+            : module.needsStudent
+                ? StudentPickerScreen(brandColor: widget.brandColor, module: module)
+                : module.requiresEmployee
+                    ? EmployeePickerScreen(brandColor: widget.brandColor, module: module)
+                    : Scaffold(
+                        appBar: AppBar(title: Text(module.title)),
+                        body: ApiListView.fromConfig(module.toCrudConfig(), color: widget.brandColor),
+                      ),
       ),
     );
   }
