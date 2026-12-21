@@ -61,14 +61,22 @@ class _SharedLoginScreenState extends ConsumerState<SharedLoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Center(
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: widget.brandColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(20),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          'assets/icons/login_logo.png',
+                          height: 84,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: widget.brandColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Icon(widget.brandIcon, size: 36, color: widget.brandColor),
+                          ),
                         ),
-                        child: Icon(widget.brandIcon, size: 36, color: widget.brandColor),
                       ),
                     ),
                     const SizedBox(height: 20),

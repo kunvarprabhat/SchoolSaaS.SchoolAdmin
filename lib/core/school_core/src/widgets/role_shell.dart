@@ -160,15 +160,33 @@ class _RoleShellState extends ConsumerState<RoleShell> {
     return Scaffold(
       drawer: widget.drawer,
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(widget.title),
-            if (session != null && session.schoolName != null && session.schoolName!.isNotEmpty)
-              Text(
-                session.schoolName!,
-                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                'assets/icons/app_logo.png',
+                width: 28,
+                height: 28,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
               ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.title, overflow: TextOverflow.ellipsis),
+                  if (session != null && session.schoolName != null && session.schoolName!.isNotEmpty)
+                    Text(
+                      session.schoolName!,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
         actions: [
