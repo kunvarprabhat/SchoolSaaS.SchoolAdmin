@@ -12,6 +12,7 @@ import '../storage/session_storage.dart';
 /// Shared Dio API client with JWT injection, tenant header, unified error
 /// mapping, and an offline cache for list requests.
 class ApiClient {
+  static String activeLanguageCode = 'en';
   final Dio _dio;
   final SessionStorage _storage;
   final SharedPreferences? _prefs;
@@ -50,6 +51,9 @@ class ApiClient {
           final schoolId = _storage.getSchoolId();
           if (schoolId != null && schoolId > 0) {
             options.headers['X-SchoolRegistrationId'] = schoolId.toString();
+          }
+          if (!options.headers.containsKey('Accept-Language')) {
+            options.headers['Accept-Language'] = activeLanguageCode;
           }
           return handler.next(options);
         },

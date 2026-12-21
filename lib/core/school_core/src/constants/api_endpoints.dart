@@ -8,6 +8,10 @@ class ApiEndpoints {
   static const String logout = '/api/Account/Logout';
   static const String refreshToken = '/api/Account/RefreshToken';
 
+  // Localization
+  static const String localizationResources = '/api/Localization/GetResources';
+  static const String updateUserLanguage = '/api/Localization/UpdateUserLanguage';
+
   // Super Admin & SaaS
   static const String superAdminDashboard = '/api/SuperAdminDashboard/GetDashboardData';
   static const String schools = '/api/Schools/GetAll';

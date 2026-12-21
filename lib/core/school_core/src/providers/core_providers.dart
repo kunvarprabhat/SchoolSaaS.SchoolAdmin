@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
+import '../constants/api_endpoints.dart';
 import '../constants/app_roles.dart';
 import '../models/auth_session.dart';
 import '../network/api_client.dart';
@@ -128,5 +130,75 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
     api: ref.watch(apiClientProvider),
     storage: ref.watch(sessionStorageProvider),
     config: ref.watch(appConfigProvider),
+  );
+});
+
+class AppLocaleNotifier extends StateNotifier<Locale> {
+  final SharedPreferences _prefs;
+  final ApiClient _api;
+  final String _prefKey;
+  final Map<String, Map<String, String>> _resources = {};
+
+  AppLocaleNotifier({
+    required SharedPreferences prefs,
+    required ApiClient api,
+    required String appPrefix,
+  })  : _prefs = prefs,
+        _api = api,
+        _prefKey = '${appPrefix}_language_code',
+        super(Locale(prefs.getString('${appPrefix}_language_code') ?? 'en')) {
+    ApiClient.activeLanguageCode = state.languageCode;
+    _fetchResources(state.languageCode);
+  }
+
+  String translate(String key) {
+    return _resources[state.languageCode]?[key] ?? key;
+  }
+
+  Future<void> setLocale(String languageCode) async {
+    final normalized = languageCode.trim().toLowerCase();
+    if (normalized.isEmpty) return;
+
+    await _prefs.setString(_prefKey, normalized);
+    ApiClient.activeLanguageCode = normalized;
+    state = Locale(normalized);
+
+    await _fetchResources(normalized);
+    try {
+      await _api.dio.post(
+        ApiEndpoints.updateUserLanguage,
+        data: {'languageCode': normalized},
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _fetchResources(String languageCode) async {
+    try {
+      final res = await _api.dio.get(
+        ApiEndpoints.localizationResources,
+        queryParameters: {'lang': languageCode},
+      );
+      final body = res.data;
+      final data = body is Map<String, dynamic>
+          ? (body['data'] ?? body['Data'])
+          : null;
+      if (data is Map) {
+        final map = <String, String>{};
+        data.forEach((k, v) {
+          if (k != null && v != null && v.toString().trim().isNotEmpty) {
+            map[k.toString()] = v.toString();
+          }
+        });
+        _resources[languageCode] = map;
+      }
+    } catch (_) {}
+  }
+}
+
+final appLocaleProvider = StateNotifierProvider<AppLocaleNotifier, Locale>((ref) {
+  return AppLocaleNotifier(
+    prefs: ref.watch(sharedPreferencesProvider),
+    api: ref.watch(apiClientProvider),
+    appPrefix: ref.watch(appPrefixProvider),
   );
 });

@@ -39,6 +39,7 @@ class SchoolSaaSRoleApp extends ConsumerWidget {
       title: _appConfig.appName,
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
+      locale: ref.watch(appLocaleProvider),
       theme: BrandTheme.light(kBrandColor),
       darkTheme: BrandTheme.dark(kBrandColor),
       localizationsDelegates: const [
