@@ -132,6 +132,31 @@ class _RoleShellState extends ConsumerState<RoleShell> {
                       sheetRef.read(appSettingsProvider.notifier).setThemeMode(value.first);
                     },
                   ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Language / भाषा',
+                    style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: 'en',
+                        icon: Icon(Icons.language_rounded, size: 18),
+                        label: Text('English'),
+                      ),
+                      ButtonSegment(
+                        value: 'hi',
+                        icon: Icon(Icons.translate_rounded, size: 18),
+                        label: Text('हिन्दी'),
+                      ),
+                    ],
+                    selected: {sheetRef.watch(appLocaleProvider).languageCode},
+                    onSelectionChanged: (value) {
+                      sheetRef.read(appLocaleProvider.notifier).setLocale(value.first);
+                    },
+                  ),
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
