@@ -77,6 +77,9 @@ class ApiEndpoints {
   static const String budgets = '/api/Budget/GetBudgetPlans';
   static const String accountingLedger = '/api/Accounting/GetJournalEntries';
   static const String feeRecovery = '/api/FeeCollection/GetOverdue';
+  static const String feePaymentsByDate = '/api/FeeCollection/GetPaymentsByDate';
+  static String feeUpiIntent(int installmentId) => '/api/FeeCollection/GenerateUpiIntent/$installmentId';
+  static String feeReceiptPdf(int paymentId) => '/api/FeeCollection/DownloadReceiptPdf/$paymentId';
 
   // Transport
   static const String transportVehicles = '/api/Transport/Vehicles';
@@ -85,7 +88,10 @@ class ApiEndpoints {
   static const String transportRouteDetails = '/api/Transport/Routes';
   static const String gpsTelemetry = '/api/DriverTelemetry/GetGpsLogs';
   static const String pushTelemetry = '/api/DriverTelemetry/RecordTelemetry';
-  static const String rfidBoarding = '/api/GpsRfidTracking/GetLiveLocation';
+  static const String gpsRfidSwipe = '/api/GpsRfidTracking/swipe';
+  static String gpsLiveLocation(int busRouteId) => '/api/GpsRfidTracking/live-location/$busRouteId';
+  static const String gpsUpdatePing = '/api/GpsRfidTracking/update-ping';
+  static const String gpsGeofenceCheck = '/api/GpsRfidTracking/geofence/proximity-check';
 
   // Library
   static const String libraryBooks = '/api/Library/Books';
