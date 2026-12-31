@@ -104,24 +104,26 @@ class _MotionShimmerBoxState extends State<MotionShimmerBox>
     final baseColor = isDark ? Colors.grey.shade800 : Colors.grey.shade300;
     final highlightColor = isDark ? Colors.grey.shade700 : Colors.grey.shade100;
 
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final shift = (_controller.value * 2) - 1;
-        return Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            gradient: LinearGradient(
-              begin: Alignment(-1.0 + shift, -0.3),
-              end: Alignment(1.0 + shift, 0.3),
-              colors: [baseColor, highlightColor, baseColor],
-              stops: const [0.1, 0.5, 0.9],
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final shift = (_controller.value * 2) - 1;
+          return Container(
+            width: widget.width,
+            height: widget.height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              gradient: LinearGradient(
+                begin: Alignment(-1.0 + shift, -0.3),
+                end: Alignment(1.0 + shift, 0.3),
+                colors: [baseColor, highlightColor, baseColor],
+                stops: const [0.1, 0.5, 0.9],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
@@ -277,42 +279,45 @@ class _LiquidHeartButtonState extends State<LiquidHeartButton>
     return GestureDetector(
       onTap: _handleTap,
       behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: widget.size * 1.6,
-        height: widget.size * 1.6,
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            final t = _controller.value;
-            final scale = t == 0
-                ? 1.0
-                : 1.0 + math.sin(t * math.pi) * 0.35 * (1 - t * 0.3);
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                if (t > 0 && t < 1)
-                  CustomPaint(
-                    size: Size.square(widget.size * 1.6),
-                    painter: _HeartBurstPainter(
-                      progress: t,
-                      color: widget.activeColor,
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: widget.size * 1.6,
+          height: widget.size * 1.6,
+          child: AnimatedBuilder(
+            animation: _controller,
+            child: Icon(
+              widget.isLiked
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: widget.isLiked
+                  ? widget.activeColor
+                  : widget.inactiveColor,
+              size: widget.size,
+            ),
+            builder: (context, iconChild) {
+              final t = _controller.value;
+              final scale = t == 0
+                  ? 1.0
+                  : 1.0 + math.sin(t * math.pi) * 0.35 * (1 - t * 0.3);
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (t > 0 && t < 1)
+                    CustomPaint(
+                      size: Size.square(widget.size * 1.6),
+                      painter: _HeartBurstPainter(
+                        progress: t,
+                        color: widget.activeColor,
+                      ),
                     ),
+                  Transform.scale(
+                    scale: scale,
+                    child: iconChild,
                   ),
-                Transform.scale(
-                  scale: scale,
-                  child: Icon(
-                    widget.isLiked
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    color: widget.isLiked
-                        ? widget.activeColor
-                        : widget.inactiveColor,
-                    size: widget.size,
-                  ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -503,16 +508,18 @@ class NumberRollText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: value.toDouble()),
-      duration: duration,
-      curve: Curves.easeOutCubic,
-      builder: (context, animatedVal, _) {
-        final formatted = fractionDigits > 0
-            ? animatedVal.toStringAsFixed(fractionDigits)
-            : animatedVal.round().toString();
-        return Text('$prefix$formatted$suffix', style: style);
-      },
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: value.toDouble()),
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        builder: (context, animatedVal, _) {
+          final formatted = fractionDigits > 0
+              ? animatedVal.toStringAsFixed(fractionDigits)
+              : animatedVal.round().toString();
+          return Text('$prefix$formatted$suffix', style: style);
+        },
+      ),
     );
   }
 }
@@ -565,15 +572,15 @@ class _StackRecedeScopeState extends State<StackRecedeScope> {
             borderRadius: BorderRadius.circular(receded ? 20 : 0),
           ),
           clipBehavior: receded ? Clip.antiAlias : Clip.none,
-          child: ColorFiltered(
-            colorFilter: receded
-                ? ColorFilter.mode(
+          child: receded
+              ? ColorFiltered(
+                  colorFilter: ColorFilter.mode(
                     Colors.black.withValues(alpha: 0.14),
                     BlendMode.darken,
-                  )
-                : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-            child: child,
-          ),
+                  ),
+                  child: child,
+                )
+              : child,
         );
       },
       child: widget.child,
@@ -659,53 +666,56 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
         }
       },
       onLongPressCancel: () => _controller.reverse(),
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Stack(
-              children: [
-                Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: widget.color.withValues(alpha: 0.12),
-                    border: Border.all(color: widget.color.withValues(alpha: 0.45)),
-                    borderRadius: BorderRadius.circular(14),
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _controller,
+          child: Container(
+            height: 48,
+            decoration: BoxDecoration(
+              color: widget.color.withValues(alpha: 0.12),
+              border: Border.all(color: widget.color.withValues(alpha: 0.45)),
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          builder: (context, backgroundChild) {
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Stack(
+                children: [
+                  backgroundChild!,
+                  Positioned.fill(
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: _controller.value,
+                      child: Container(color: widget.color),
+                    ),
                   ),
-                ),
-                Positioned.fill(
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: _controller.value,
-                    child: Container(color: widget.color),
-                  ),
-                ),
-                SizedBox(
-                  height: 48,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        widget.icon,
-                        size: 20,
-                        color: _controller.value > 0.45 ? Colors.white : widget.color,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        widget.label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
+                  SizedBox(
+                    height: 48,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          widget.icon,
+                          size: 20,
                           color: _controller.value > 0.45 ? Colors.white : widget.color,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Text(
+                          widget.label,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: _controller.value > 0.45 ? Colors.white : widget.color,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/auth_session.dart';
 import '../providers/app_settings_provider.dart';
 import '../providers/core_providers.dart';
+import 'motion_primitives.dart';
 
 class RoleShellTab {
   final String label;
@@ -40,12 +41,19 @@ class RoleShell extends ConsumerStatefulWidget {
 
 class _RoleShellState extends ConsumerState<RoleShell> {
   int _index = 0;
+  final StackRecedeController _recedeController = StackRecedeController();
+
+  @override
+  void dispose() {
+    _recedeController.dispose();
+    super.dispose();
+  }
 
   void _showAccountSheet(BuildContext context, AuthSession session) {
     final brandColor = widget.brandColor;
-    showModalBottomSheet<void>(
+    showStackRecedeModal<void>(
       context: context,
-      showDragHandle: true,
+      controller: _recedeController,
       isScrollControlled: true,
       builder: (ctx) => Consumer(
         builder: (ctx, sheetRef, _) {
@@ -261,15 +269,21 @@ class _RoleShellState extends ConsumerState<RoleShell> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _index.clamp(0, widget.tabs.length - 1),
-        children: widget.tabs.map((t) => t.page).toList(),
+      body: StackRecedeScope(
+        controller: _recedeController,
+        child: IndexedStack(
+          index: _index.clamp(0, widget.tabs.length - 1),
+          children: widget.tabs.map((t) => t.page).toList(),
+        ),
       ),
       bottomNavigationBar: widget.tabs.length > 1
           ? NavigationBar(
               selectedIndex: _index.clamp(0, widget.tabs.length - 1),
               indicatorColor: widget.brandColor.withValues(alpha: 0.15),
-              onDestinationSelected: (value) => setState(() => _index = value),
+              onDestinationSelected: (value) {
+                HapticDetents.selection();
+                setState(() => _index = value);
+              },
               destinations: widget.tabs
                   .map(
                     (t) => NavigationDestination(

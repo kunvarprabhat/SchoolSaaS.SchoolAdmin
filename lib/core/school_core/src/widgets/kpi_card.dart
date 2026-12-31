@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'motion_primitives.dart';
 
 class KpiCard extends StatelessWidget {
   final String label;
@@ -15,6 +16,35 @@ class KpiCard extends StatelessWidget {
     required this.color,
     this.subtitle,
   });
+
+  Widget _buildAnimatedValue(BuildContext context) {
+    final style = Theme.of(context).textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+        );
+    final match = RegExp(r'^([^\d-]*)(-?\d[\d,]*(?:\.\d+)?)(.*)$').firstMatch(value.trim());
+    if (match != null) {
+      final prefix = match.group(1) ?? '';
+      final numStr = (match.group(2) ?? '').replaceAll(',', '');
+      final suffix = match.group(3) ?? '';
+      final parsed = num.tryParse(numStr);
+      if (parsed != null) {
+        final decimals = numStr.contains('.') ? numStr.split('.')[1].length : 0;
+        return NumberRollText(
+          value: parsed,
+          prefix: prefix,
+          suffix: suffix,
+          fractionDigits: decimals,
+          style: style,
+        );
+      }
+    }
+    return Text(
+      value,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,14 +82,7 @@ class KpiCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
+            _buildAnimatedValue(context),
             const SizedBox(height: 2),
             Text(
               label,
