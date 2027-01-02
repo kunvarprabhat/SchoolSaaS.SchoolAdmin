@@ -9,6 +9,7 @@ class AppRoles {
   static const String schoolOwner = 'SchoolOwner';
   static const String principal = 'Principal';
   static const String teacher = 'Teacher';
+  static const String employee = 'Employee';
   static const String staff = 'Staff';
   static const String student = 'Student';
   static const String parent = 'Parent';
